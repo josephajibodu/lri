@@ -8,7 +8,7 @@ The website for Let's Run Ibadan (LRI), a running community of runners, joggers 
 
 ## What's on the page
 
-- A hero with draggable stickers and a top bar announcing the next run
+- A hero with an animated crowd of runners, led by a runner carrying a black LRI flag, and a top bar announcing the next run
 - A race-bib countdown to the next community run
 - A pace slider that shows your 5 km and 10 km times
 - The weekly schedule: Tuesday, Thursday and Saturday tribe runs, plus the first Saturday of the month when every tribe runs together
@@ -23,7 +23,7 @@ The website for Let's Run Ibadan (LRI), a running community of runners, joggers 
 - [Laravel 13](https://laravel.com/docs) on PHP 8.4
 - Blade layouts, components and partials
 - Vite builds `resources/css/app.css` and `resources/js/app.js`. Tailwind CSS 4 is imported, but the page styles are plain CSS in `app.css`
-- Vanilla JavaScript for the countdown, stickers, pace slider, route map, kit check and footer animation
+- Vanilla JavaScript for the countdown, hero runners (`resources/js/hero-runners.js`), pace slider, route map, kit check and footer animation
 - [Filament](https://filamentphp.com) for the admin, with [Spatie's laravel-permission](https://spatie.be/docs/laravel-permission) for its roles, [Bachs](https://docs.bachs.io) for ticket payments and [Mailchimp](https://mailchimp.com) for follow-up emails
 - [Pest](https://pestphp.com) for tests and [Pint](https://laravel.com/docs/pint) for code style
 - Anybody, Instrument Sans and Martian Mono, self-hosted in `resources/fonts` (Latin and Latin Extended subsets from Google Fonts) with their variable width axis, which the stretch animations need. The layout preloads Instrument Sans, the font of the headline and body text
@@ -101,7 +101,7 @@ Each section of the page is its own Blade file:
 | --- | --- |
 | Top bar | `resources/views/components/site/topbar.blade.php` |
 | Header and navigation | `resources/views/components/site/header.blade.php` |
-| Hero and stickers | `resources/views/home/hero.blade.php` |
+| Hero and runners | `resources/views/home/hero.blade.php`, with the runners drawn by `resources/js/hero-runners.js` |
 | Next run countdown | `resources/views/home/next-run.blade.php` |
 | Scrolling banner | `resources/views/home/marquee.blade.php` |
 | Pace slider | `resources/views/home/pace.blade.php` |
