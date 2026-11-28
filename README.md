@@ -90,6 +90,7 @@ The site also serves:
 - **A link preview image** at `images/og-image.png` in the R2 bucket, used by WhatsApp, Instagram, X and others.
 - **Icons:** `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` in the R2 bucket. `/site.webmanifest` is built in `SeoController`.
 - **`noindex` on error pages**, so they never appear in search results.
+- **Visitor analytics** from [Sabilytics](https://www.sabilytics.com). Its script is added in `resources/views/components/layouts/app.blade.php`, and only loads when `APP_ENV=production`, so local visits aren't counted.
 
 All of these build their links from the address the site is served on, and use `https` when `APP_ENV=production`. Set `APP_URL` to the live address too.
 
