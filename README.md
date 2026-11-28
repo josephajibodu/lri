@@ -201,6 +201,21 @@ Each paid ticket gets one headset, once. If two people at the desk press the but
 
 The count at the top of the page shows how many headsets have been handed out against the number of paid tickets.
 
+### On the day: the check-in scanner
+
+The check-in scanner is a phone page at `/check-in` for staff on the gate. It's separate from the admin, and lets each ticket in once.
+
+1. Point the phone's camera at a ticket's QR code, or type the code under it.
+2. The screen fills **green** (let them in) or **red**, with the reason: already let in, not paid, refunded, disputed, a test ticket, or no such code. QR codes that aren't ours are turned away straight away.
+
+- **Who can open it:** the same people who can use the [headset desk](#on-the-day-the-headset-desk). Anyone else with the link is sent to the home page.
+- **Letting in is separate from the headset.** A green scan records when the ticket was let in and by whom (`tickets.admitted_at` and `admitted_by`), and it goes on the activity log. Handing over the headset is still done on the headset desk.
+- **Practice mode:** until `HEADSET_DESK_CHECK_IN_OPEN=true`, the scanner checks tickets but records nothing, so staff can try it before the day.
+- **iPhones** have no built-in QR reader in the browser, so the page uses the `barcode-detector` package, served from our own build.
+- **Add it to the home screen:** the page can be installed like an app. If staff open it signed out, it sends them to sign in and then back to the scanner.
+
+There are **Check-in scanner** buttons on the dashboard, the orders list and the headset desk.
+
 ### Try it locally
 
 There's no fake payment mode. Local purchases go through the Bachs sandbox, so no real money moves.
@@ -347,6 +362,7 @@ It uses the club's official email look: a white card with the logo and a stripe 
 | --- | --- |
 | Dashboard | Sales, tickets per day, the checkout funnel, how each way to pay performs and where buyers come from |
 | Headset desk | On the day: find a ticket, fill in a missing name and email, and hand over one headset per paid ticket |
+| `/check-in` | On the day: scan tickets at the gate and let each one in once. Outside the admin, for the same people as the headset desk |
 | Orders | Search and download orders, see each buyer's payment attempts and journey, check a payment with Bachs and email tickets again |
 | Ticket types | Prices in naira and the ticket limit, which is the number of headsets |
 | Coupons | Make coupons, see how much each has been used, and disable them. They can't be edited |
@@ -493,7 +509,7 @@ Do these once, in order, when the site goes live.
    | `EMAIL_TOOL`, `MAILCHIMP_*` | Leave blank unless you're using [follow-up emails](#follow-up-emails-with-mailchimp) |
    | `BARRACKS_REGISTRATION_OPEN` | `false` unless the barracks permit sign-up is running |
    | `HEADSET_DESK_OPEN` | `false` keeps the headset desk to super admins. `true` gives it back to every role with it ticked |
-   | `HEADSET_DESK_CHECK_IN_OPEN` | `false` keeps the headset desk read-only. Set it to `true` on event day |
+   | `HEADSET_DESK_CHECK_IN_OPEN` | `false` keeps the headset desk read-only and the [check-in scanner](#on-the-day-the-check-in-scanner) in practice mode. Set it to `true` on event day |
    | `WHATSAPP_CHAT_NUMBER` | The WhatsApp number for the chat button in the corner of public pages, in full with the country code (for example `234 803 123 4567`). Empty hides the button |
 
 3. **Make the app key.** It encrypts sessions and signs links. Run this once only: changing it later logs everyone out and breaks links already sent.
