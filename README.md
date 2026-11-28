@@ -54,12 +54,13 @@ Edit `next_run` in `config/lri.php` whenever a new run is announced. The top bar
 | `title` | The run's name on the countdown card |
 | `starts_at` | Start date and time in local time, for example `2026-10-31 06:30` |
 | `timezone` | The timezone for `starts_at`. Ibadan is `Africa/Lagos` |
+| `repeats_weekly` | `true` for a run that happens every week, like the Saturday Tribe Run. Once it starts, the page counts down to the same time a week later, so you don't have to change the date every week |
 | `venue` | Venue name, shown in the top bar and on the card |
 | `address` | Street address, shown after the venue on the card |
 | `map_url` | The link behind the "Open in Maps" button |
 | `note` | The line under the countdown |
 
-Once the start time passes, the countdown shows "Last community run" until you set the next one. On a server where the config is cached, run `php artisan optimize` after changing this file.
+For a one-off run (`repeats_weekly` off), once the start time passes the countdown shows "Last community run" until you set the next one. On a server where the config is cached, run `php artisan optimize` after changing this file.
 
 ### Links
 
