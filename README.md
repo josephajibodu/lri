@@ -185,6 +185,8 @@ The headset desk is a page in the admin (**Tickets > Headset desk**, at `/admin/
 
 The desk is hidden for now: only super admins can see it, and anyone else who scans a QR code is refused. To give it back to every role with **Headset desk** ticked, set `HEADSET_DESK_OPEN=true` in the environment and redeploy.
 
+The desk is also read-only until check-in opens. Tickets can be looked up, but **Give headset**, **Save and give headset** and **Change name** are refused, for super admins too, and a notice on the desk says so. On the day, set `HEADSET_DESK_CHECK_IN_OPEN=true` and run `php artisan optimize` to let the desk work. Both settings must be `true` on event day.
+
 1. Scan their QR code with your phone's camera, which opens the desk on that ticket. If it won't scan, type the code under it, their name or email, or the name of whoever bought it. Codes work with or without the dash. Tickets are grouped by order, so searching for the buyer shows everyone they paid for.
 2. Each ticket shows one of:
    - green **Paid, ready**: press **Give headset**;
@@ -491,6 +493,7 @@ Do these once, in order, when the site goes live.
    | `EMAIL_TOOL`, `MAILCHIMP_*` | Leave blank unless you're using [follow-up emails](#follow-up-emails-with-mailchimp) |
    | `BARRACKS_REGISTRATION_OPEN` | `false` unless the barracks permit sign-up is running |
    | `HEADSET_DESK_OPEN` | `false` keeps the headset desk to super admins. `true` gives it back to every role with it ticked |
+   | `HEADSET_DESK_CHECK_IN_OPEN` | `false` keeps the headset desk read-only. Set it to `true` on event day |
    | `WHATSAPP_CHAT_NUMBER` | The WhatsApp number for the chat button in the corner of public pages, in full with the country code (for example `234 803 123 4567`). Empty hides the button |
 
 3. **Make the app key.** It encrypts sessions and signs links. Run this once only: changing it later logs everyone out and breaks links already sent.
