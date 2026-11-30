@@ -151,8 +151,8 @@ test('an order shows its payments and the buyer’s journey', function () {
     Livewire::test(PaymentsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
         ->assertOk()
         ->assertCanSeeTableRecords([$failed, $paid])
-        ->assertSee('Checkout '.$paid->provider_checkout_id)
-        ->assertSee('Charge '.$paid->provider_payment_id);
+        ->assertSee('Checkout: '.$paid->provider_checkout_id)
+        ->assertSee('Charge: '.$paid->provider_payment_id);
     Livewire::test(CheckoutEventsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
         ->assertOk()
         ->assertCanSeeTableRecords([$event]);
