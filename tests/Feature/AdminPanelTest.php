@@ -8,6 +8,7 @@ use App\Filament\Resources\EmailToolSends\Pages\ManageEmailToolSends;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Filament\Resources\Orders\Pages\ViewOrder;
 use App\Filament\Resources\Orders\RelationManagers\CheckoutEventsRelationManager;
+use App\Filament\Resources\Orders\RelationManagers\PaymentsRelationManager;
 use App\Filament\Resources\PaymentChannels\Pages\ManagePaymentChannels;
 use App\Filament\Resources\TicketTypes\Pages\CreateTicketType;
 use App\Filament\Resources\TicketTypes\Pages\EditTicketType;
@@ -142,10 +143,16 @@ test('the orders shown can be downloaded as a spreadsheet', function () {
 test('an order shows its payments and the buyer’s journey', function () {
     $this->actingAs($this->admin);
     $order = Order::factory()->create();
-    Payment::factory()->for($order)->failed()->create();
+    $failed = Payment::factory()->for($order)->failed()->create();
+    $paid = Payment::factory()->for($order)->succeeded()->create();
     $event = CheckoutEvent::factory()->create(['order_id' => $order->id]);
 
     Livewire::test(ViewOrder::class, ['record' => $order->getRouteKey()])->assertOk()->assertSee($order->reference);
+    Livewire::test(PaymentsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
+        ->assertOk()
+        ->assertCanSeeTableRecords([$failed, $paid])
+        ->assertSee('Checkout '.$paid->provider_checkout_id)
+        ->assertSee('Charge '.$paid->provider_payment_id);
     Livewire::test(CheckoutEventsRelationManager::class, ['ownerRecord' => $order, 'pageClass' => ViewOrder::class])
         ->assertOk()
         ->assertCanSeeTableRecords([$event]);

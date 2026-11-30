@@ -33,7 +33,17 @@ class PaymentsRelationManager extends RelationManager
                     ->wrap(),
                 TextColumn::make('amount')->formatStateUsing(fn (Payment $payment): string => $payment->money()->format())->alignEnd(),
                 TextColumn::make('fee')->formatStateUsing(fn (Payment $payment): string => $payment->fee === null ? '–' : Money::of($payment->fee, $payment->currency)->format())->alignEnd()->placeholder('–'),
-                TextColumn::make('provider')->description(fn (Payment $payment): ?string => $payment->provider_checkout_id)->toggleable(),
+                TextColumn::make('provider_ids')
+                    ->label('Provider')
+                    ->state(fn (Payment $payment): array => array_values(array_filter([$payment->provider_checkout_id, $payment->provider_payment_id])))
+                    ->formatStateUsing(fn (string $state, Payment $payment): string => ($state === $payment->provider_checkout_id ? 'Checkout ' : 'Charge ').$state)
+                    ->description(fn (Payment $payment): string => $payment->provider, position: 'above')
+                    ->listWithLineBreaks()
+                    ->copyable()
+                    ->copyableState(fn (string $state): string => $state)
+                    ->fontFamily('mono')
+                    ->placeholder('–')
+                    ->toggleable(),
                 TextColumn::make('provider_status')->label('Provider says')->placeholder('–')->toggleable(isToggledHiddenByDefault: true),
                 TextColumn::make('created_at')->label('Started')->dateTime('j M, g:i A', 'Africa/Lagos'),
                 TextColumn::make('paid_at')->label('Paid')->dateTime('j M, g:i A', 'Africa/Lagos')->placeholder('–'),
