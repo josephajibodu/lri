@@ -8,7 +8,7 @@ The website for Let's Run Ibadan (LRI), a running community of runners, joggers 
 
 ## What's on the page
 
-- A hero with draggable stickers and a top bar announcing the next run
+- A hero with an animated crowd of runners, led by a runner carrying a black LRI flag, and a top bar announcing the next run
 - A race-bib countdown to the next community run
 - A pace slider that shows your 5 km and 10 km times
 - The weekly schedule: Tuesday, Thursday and Saturday tribe runs, plus the first Saturday of the month when every tribe runs together
@@ -23,7 +23,7 @@ The website for Let's Run Ibadan (LRI), a running community of runners, joggers 
 - [Laravel 13](https://laravel.com/docs) on PHP 8.4(to be upgraded soon)
 - Blade layouts, components and partials
 - Vite builds `resources/css/app.css` and `resources/js/app.js`. Tailwind CSS 4 is imported, but the page styles are plain CSS in `app.css`
-- Vanilla JavaScript for the countdown, stickers, pace slider, route map, kit check and footer animation
+- Vanilla JavaScript for the countdown, hero runners (`resources/js/hero-runners.js`), pace slider, route map, kit check and footer animation
 - [Filament](https://filamentphp.com) for the admin, with [Spatie's laravel-permission](https://spatie.be/docs/laravel-permission) for its roles, [Bachs](https://docs.bachs.io) for ticket payments and [Mailchimp](https://mailchimp.com) for follow-up emails
 - [Pest](https://pestphp.com) for tests and [Pint](https://laravel.com/docs/pint) for code style
 - Anybody, Instrument Sans and Martian Mono, self-hosted in `resources/fonts` (Latin and Latin Extended subsets from Google Fonts) with their variable width axis, which the stretch animations need. The layout preloads Instrument Sans, the font of the headline and body text
@@ -54,12 +54,13 @@ Edit `next_run` in `config/lri.php` whenever a new run is announced. The top bar
 | `title` | The run's name on the countdown card |
 | `starts_at` | Start date and time in local time, for example `2026-10-31 06:30` |
 | `timezone` | The timezone for `starts_at`. Ibadan is `Africa/Lagos` |
+| `repeats_weekly` | `true` for a run that happens every week, like the Saturday Tribe Run. Once it starts, the page counts down to the same time a week later, so you don't have to change the date every week |
 | `venue` | Venue name, shown in the top bar and on the card |
 | `address` | Street address, shown after the venue on the card |
 | `map_url` | The link behind the "Open in Maps" button |
 | `note` | The line under the countdown |
 
-Once the start time passes, the countdown shows "Last community run" until you set the next one. On a server where the config is cached, run `php artisan optimize` after changing this file.
+For a one-off run (`repeats_weekly` off), once the start time passes the countdown shows "Last community run" until you set the next one. On a server where the config is cached, run `php artisan optimize` after changing this file.
 
 ### Links
 
@@ -89,6 +90,7 @@ The site also serves:
 - **A link preview image** at `images/og-image.png` in the R2 bucket, used by WhatsApp, Instagram, X and others.
 - **Icons:** `favicon.ico`, `favicon.svg`, `apple-touch-icon.png`, `icon-192.png` and `icon-512.png` in the R2 bucket. `/site.webmanifest` is built in `SeoController`.
 - **`noindex` on error pages**, so they never appear in search results.
+- **Visitor analytics** from [Sabilytics](https://www.sabilytics.com). Its script is added in `resources/views/components/layouts/app.blade.php`, and only loads when `APP_ENV=production`, so local visits aren't counted.
 
 All of these build their links from the address the site is served on, and use `https` when `APP_ENV=production`. Set `APP_URL` to the live address too.
 
@@ -100,7 +102,7 @@ Each section of the page is its own Blade file:
 | --- | --- |
 | Top bar | `resources/views/components/site/topbar.blade.php` |
 | Header and navigation | `resources/views/components/site/header.blade.php` |
-| Hero and stickers | `resources/views/home/hero.blade.php` |
+| Hero and runners | `resources/views/home/hero.blade.php`, with the runners drawn by `resources/js/hero-runners.js` |
 | Next run countdown | `resources/views/home/next-run.blade.php` |
 | Scrolling banner | `resources/views/home/marquee.blade.php` |
 | Pace slider | `resources/views/home/pace.blade.php` |
@@ -184,6 +186,8 @@ The headset desk is a page in the admin (**Tickets > Headset desk**, at `/admin/
 
 The desk is hidden for now: only super admins can see it, and anyone else who scans a QR code is refused. To give it back to every role with **Headset desk** ticked, set `HEADSET_DESK_OPEN=true` in the environment and redeploy.
 
+The desk is also read-only until check-in opens. Tickets can be looked up, but **Give headset**, **Save and give headset** and **Change name** are refused, for super admins too, and a notice on the desk says so. On the day, set `HEADSET_DESK_CHECK_IN_OPEN=true` and run `php artisan optimize` to let the desk work. Both settings must be `true` on event day.
+
 1. Scan their QR code with your phone's camera, which opens the desk on that ticket. If it won't scan, type the code under it, their name or email, or the name of whoever bought it. Codes work with or without the dash. Tickets are grouped by order, so searching for the buyer shows everyone they paid for.
 2. Each ticket shows one of:
    - green **Paid, ready**: press **Give headset**;
@@ -197,6 +201,21 @@ The desk is hidden for now: only super admins can see it, and anyone else who sc
 Each paid ticket gets one headset, once. If two people at the desk press the button for the same ticket at the same moment, only one is recorded.
 
 The count at the top of the page shows how many headsets have been handed out against the number of paid tickets.
+
+### On the day: the check-in scanner
+
+The check-in scanner is a phone page at `/check-in` for staff on the gate. It's separate from the admin, and lets each ticket in once.
+
+1. Point the phone's camera at a ticket's QR code, or type the code under it.
+2. The screen fills **green** (let them in) or **red**, with the reason: already let in, not paid, refunded, disputed, a test ticket, or no such code. QR codes that aren't ours are turned away straight away.
+
+- **Who can open it:** the same people who can use the [headset desk](#on-the-day-the-headset-desk). Anyone else with the link is sent to the home page.
+- **Letting in is separate from the headset.** A green scan records when the ticket was let in and by whom (`tickets.admitted_at` and `admitted_by`), and it goes on the activity log. Handing over the headset is still done on the headset desk.
+- **Practice mode:** until `HEADSET_DESK_CHECK_IN_OPEN=true`, the scanner checks tickets but records nothing, so staff can try it before the day.
+- **iPhones** have no built-in QR reader in the browser, so the page uses the `barcode-detector` package, served from our own build.
+- **Add it to the home screen:** the page can be installed like an app. If staff open it signed out, it sends them to sign in and then back to the scanner.
+
+There are **Check-in scanner** buttons on the dashboard, the orders list and the headset desk.
 
 ### Try it locally
 
@@ -344,6 +363,7 @@ It uses the club's official email look: a white card with the logo and a stripe 
 | --- | --- |
 | Dashboard | Sales, tickets per day, the checkout funnel, how each way to pay performs and where buyers come from |
 | Headset desk | On the day: find a ticket, fill in a missing name and email, and hand over one headset per paid ticket |
+| `/check-in` | On the day: scan tickets at the gate and let each one in once. Outside the admin, for the same people as the headset desk |
 | Orders | Search and download orders, see each buyer's payment attempts and journey, check a payment with Bachs and email tickets again |
 | Ticket types | Prices in naira and the ticket limit, which is the number of headsets |
 | Coupons | Make coupons, see how much each has been used, and disable them. They can't be edited |
@@ -490,6 +510,7 @@ Do these once, in order, when the site goes live.
    | `EMAIL_TOOL`, `MAILCHIMP_*` | Leave blank unless you're using [follow-up emails](#follow-up-emails-with-mailchimp) |
    | `BARRACKS_REGISTRATION_OPEN` | `false` unless the barracks permit sign-up is running |
    | `HEADSET_DESK_OPEN` | `false` keeps the headset desk to super admins. `true` gives it back to every role with it ticked |
+   | `HEADSET_DESK_CHECK_IN_OPEN` | `false` keeps the headset desk read-only and the [check-in scanner](#on-the-day-the-check-in-scanner) in practice mode. Set it to `true` on event day |
    | `WHATSAPP_CHAT_NUMBER` | The WhatsApp number for the chat button in the corner of public pages, in full with the country code (for example `234 803 123 4567`). Empty hides the button |
 
 3. **Make the app key.** It encrypts sessions and signs links. Run this once only: changing it later logs everyone out and breaks links already sent.
