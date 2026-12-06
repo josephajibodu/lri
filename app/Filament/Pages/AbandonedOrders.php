@@ -27,8 +27,9 @@ use Illuminate\Support\Str;
 use UnitEnum;
 
 /**
- * Buyers who left without paying, and the one reminder email organisers can send them to come back and finish. Each
- * buyer gets it at most once, and never after they've bought or ordered again (see Order::scopeAwaitingReminder).
+ * Buyers who left without paying, and the reminder email organisers can send them to come back and finish. It can go
+ * again as often as organisers choose, but never after a buyer has bought or ordered again (see
+ * Order::scopeAwaitingReminder).
  */
 class AbandonedOrders extends Page implements HasTable
 {
@@ -43,7 +44,7 @@ class AbandonedOrders extends Page implements HasTable
     protected static ?int $navigationSort = 0;
 
     /**
-     * The orders ready for a reminder, worked out once per request.
+     * The orders that can be sent a reminder, worked out once per request.
      *
      * @var Collection<int, int>|null
      */
@@ -57,7 +58,7 @@ class AbandonedOrders extends Page implements HasTable
     public function getSubheading(): string
     {
         $sent = Order::query()->where('status', OrderStatus::Abandoned)->whereNotNull('reminder_sent_at')->count();
-        $summary = number_format($this->readyIds()->count()).' ready for a reminder · '.number_format($sent).' sent';
+        $summary = number_format($this->readyIds()->count()).' can be emailed · '.number_format($sent).' emailed before';
 
         return SendOrderReminder::ticketsOnSale()
             ? $summary
@@ -84,14 +85,15 @@ class AbandonedOrders extends Page implements HasTable
                 ->visible(fn (): bool => ! app()->isProduction())
                 ->url(fn (): string => route('mail-previews.index', 'abandoned-order'), shouldOpenInNewTab: true),
             Action::make('remindEveryone')
-                ->label(fn (): string => 'Email everyone ready ('.$this->readyIds()->count().')')
+                ->label(fn (): string => 'Email all abandoned orders ('.$this->readyIds()->count().')')
                 ->icon(Heroicon::OutlinedPaperAirplane)
                 ->disabled(fn (): bool => $this->readyIds()->isEmpty() || ! SendOrderReminder::ticketsOnSale())
                 ->requiresConfirmation()
-                ->modalHeading('Email everyone ready for a reminder?')
-                ->modalDescription(fn (): string => $this->readyIds()->count() === 1
-                    ? 'One buyer gets the reminder to come back and finish. They only ever get it once.'
-                    : $this->readyIds()->count().' buyers each get the reminder to come back and finish. Each one only ever gets it once.')
+                ->modalHeading('Email all abandoned orders?')
+                ->modalDescription(fn (): string => ($this->readyIds()->count() === 1
+                    ? 'One buyer gets the reminder to come back and finish.'
+                    : $this->readyIds()->count().' buyers each get the reminder to come back and finish.')
+                    .' This includes anyone emailed before. Buyers who have paid since are left out, and someone with several abandoned orders gets one email.')
                 ->modalSubmitActionLabel('Send')
                 ->action(fn (SendOrderReminder $sendOrderReminder) => $this->remind(Order::query()->whereKey($this->readyIds())->get(), $sendOrderReminder)),
         ];
@@ -133,32 +135,36 @@ class AbandonedOrders extends Page implements HasTable
                     ->state(fn (Order $record): string => $this->reminderState($record))
                     ->color(fn (string $state): string => match (true) {
                         $state === 'Ready' => 'warning',
+                        Str::startsWith($state, 'Ready') => 'info',
                         Str::startsWith($state, 'Sent') => 'success',
                         default => 'gray',
                     })
                     ->tooltip(fn (string $state): ?string => $state === 'Skipped'
-                        ? 'This buyer has bought, ordered again or already had a reminder, so they won’t get one for this order.'
+                        ? 'This buyer has bought or ordered again since, so they won’t get one for this order.'
                         : null),
             ])
             ->filters([
                 SelectFilter::make('reminder')
                     ->label('Reminder')
-                    ->options(['ready' => 'Ready', 'sent' => 'Sent', 'skipped' => 'Skipped'])
+                    ->options(['ready' => 'Can be emailed', 'never' => 'Never emailed', 'sent' => 'Emailed before', 'skipped' => 'Skipped'])
                     ->query(fn (Builder $query, array $data): Builder => match ($data['value'] ?? null) {
                         'ready' => $query->whereKey($this->readyIds()),
+                        'never' => $query->whereKey($this->readyIds())->whereNull('reminder_sent_at'),
                         'sent' => $query->whereNotNull('reminder_sent_at'),
-                        'skipped' => $query->whereNull('reminder_sent_at')->whereKeyNot($this->readyIds()),
+                        'skipped' => $query->whereKeyNot($this->readyIds()),
                         default => $query,
                     }),
             ])
             ->recordActions([
                 Action::make('remind')
-                    ->label('Send reminder')
+                    ->label(fn (Order $record): string => $record->reminder_sent_at ? 'Send again' : 'Send reminder')
                     ->icon(Heroicon::OutlinedPaperAirplane)
                     ->visible(fn (Order $record): bool => $this->readyIds()->contains($record->id) && SendOrderReminder::ticketsOnSale())
                     ->requiresConfirmation()
-                    ->modalHeading('Send the reminder?')
-                    ->modalDescription(fn (Order $record): string => "{$record->buyer_email} gets the email to come back and finish. They only ever get it once.")
+                    ->modalHeading(fn (Order $record): string => $record->reminder_sent_at ? 'Send the reminder again?' : 'Send the reminder?')
+                    ->modalDescription(fn (Order $record): string => $record->reminder_sent_at
+                        ? "{$record->buyer_email} was last emailed on {$record->reminder_sent_at->timezone('Africa/Lagos')->format('j M, g:i A')}. They get the email to come back and finish again."
+                        : "{$record->buyer_email} gets the email to come back and finish.")
                     ->modalSubmitActionLabel('Send')
                     ->action(fn (Order $record, SendOrderReminder $sendOrderReminder) => $this->remind(collect([$record]), $sendOrderReminder)),
             ])
@@ -169,7 +175,7 @@ class AbandonedOrders extends Page implements HasTable
                     ->disabled(fn (): bool => ! SendOrderReminder::ticketsOnSale())
                     ->requiresConfirmation()
                     ->modalHeading('Send the reminder to the chosen buyers?')
-                    ->modalDescription('Buyers who have bought since, ordered again or already had it are skipped.')
+                    ->modalDescription('Buyers who have bought or ordered again since are skipped. Anyone emailed before gets it again.')
                     ->modalSubmitActionLabel('Send')
                     ->action(fn (Collection $records, SendOrderReminder $sendOrderReminder) => $this->remind($records, $sendOrderReminder)),
             ]);
@@ -194,7 +200,7 @@ class AbandonedOrders extends Page implements HasTable
 
         Notification::make()
             ->title($sent === 0 ? 'No reminders went' : ($sent === 1 ? 'Reminder on its way' : "{$sent} reminders on their way"))
-            ->body($skipped > 0 ? Str::plural('buyer', $skipped, prependCount: true).' skipped: they had bought, ordered again or already had one.' : null)
+            ->body($skipped > 0 ? Str::plural('buyer', $skipped, prependCount: true).' skipped: they had bought or ordered again since, or were emailed in the last minute.' : null)
             ->status($sent === 0 ? 'warning' : 'success')
             ->send();
     }
@@ -204,9 +210,11 @@ class AbandonedOrders extends Page implements HasTable
      */
     private function reminderState(Order $order): string
     {
+        $lastSent = $order->reminder_sent_at?->timezone('Africa/Lagos')->format('j M');
+
         return match (true) {
-            $order->reminder_sent_at !== null => 'Sent '.$order->reminder_sent_at->timezone('Africa/Lagos')->format('j M'),
-            $this->readyIds()->contains($order->id) => 'Ready',
+            $this->readyIds()->contains($order->id) => $lastSent ? "Ready · last sent {$lastSent}" : 'Ready',
+            $lastSent !== null => "Sent {$lastSent}",
             default => 'Skipped',
         };
     }

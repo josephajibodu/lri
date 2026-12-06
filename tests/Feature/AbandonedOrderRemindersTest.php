@@ -51,7 +51,7 @@ test('only people whose roles include it can open the abandoned orders page', fu
     $this->actingAs($this->organiser)->get('/admin/abandoned-orders')->assertOk()->assertSeeText('Abandoned orders');
 });
 
-test('sending everyone ready emails each waiting buyer once and skips those who bought or ordered again', function () {
+test('emailing all abandoned orders emails each waiting buyer once and skips those who bought or ordered again', function () {
     $waiting = abandonedOrder(['buyer_email' => 'ada@example.com']);
     $boughtSince = abandonedOrder(['buyer_email' => 'tunde@example.com']);
     Order::factory()->paid()->for($this->ticketType)->create(['buyer_email' => 'Tunde@Example.com']);
@@ -73,16 +73,38 @@ test('sending everyone ready emails each waiting buyer once and skips those who 
     $this->assertDatabaseHas('activity_log', ['causer_id' => $this->organiser->id, 'subject_id' => $waiting->id, 'description' => "Emailed a reminder to finish order {$waiting->reference}, to ada@example.com"]);
 });
 
-test('a buyer never gets the reminder twice, even when it is pressed again for them', function () {
+test('emailing all abandoned orders includes buyers emailed before, but still skips those who bought since', function () {
+    $emailedBefore = abandonedOrder(['buyer_email' => 'ada@example.com', 'reminder_sent_at' => now()->subDays(3)]);
+    $neverEmailed = abandonedOrder(['buyer_email' => 'kemi@example.com']);
+    $boughtSince = abandonedOrder(['buyer_email' => 'tunde@example.com', 'reminder_sent_at' => now()->subDays(3)]);
+    Order::factory()->paid()->for($this->ticketType)->create(['buyer_email' => 'tunde@example.com']);
+
+    abandonedOrdersPage()->callAction('remindEveryone')->assertNotified('2 reminders on their way');
+
+    Mail::assertQueued(AbandonedOrderMail::class, 2);
+    Mail::assertQueued(AbandonedOrderMail::class, fn (AbandonedOrderMail $mail): bool => $mail->order->is($emailedBefore));
+    Mail::assertQueued(AbandonedOrderMail::class, fn (AbandonedOrderMail $mail): bool => $mail->order->is($neverEmailed));
+    expect($emailedBefore->fresh()->reminder_sent_at->isToday())->toBeTrue();
+});
+
+test('a buyer can be sent the reminder again later, but two presses in the same minute send it once', function () {
     $order = abandonedOrder();
 
     abandonedOrdersPage()->callAction(TestAction::make('remind')->table($order));
     abandonedOrdersPage()
-        ->assertActionHidden(TestAction::make('remind')->table($order))
         ->callTableBulkAction('remindSelected', [$order])
         ->assertNotified('No reminders went');
 
     Mail::assertQueued(AbandonedOrderMail::class, 1);
+
+    $this->travel(2)->minutes();
+
+    abandonedOrdersPage()
+        ->assertTableActionVisible('remind', $order)
+        ->callAction(TestAction::make('remind')->table($order))
+        ->assertNotified('Reminder on its way');
+
+    Mail::assertQueued(AbandonedOrderMail::class, 2);
 });
 
 test('reminders are paused while no tickets are on sale', function () {

@@ -236,24 +236,22 @@ class Order extends Model
 
     /**
      * Limit the query to abandoned orders whose buyer can be emailed a reminder to come back. It must be the buyer's
-     * latest order, and none of their orders may have been paid, refunded, disputed, marked a test, still be open, or
-     * had a reminder already. So nobody who bought since, or already heard from us, gets one, and someone who left
-     * twice gets one email, about their latest try.
+     * latest order, and none of their orders may have been paid, refunded, disputed, marked a test or still be open.
+     * So nobody who bought since gets one, and someone who left twice gets one email, about their latest try. A buyer
+     * who has had a reminder can get it again: organisers decide how often to send.
      *
      * @param  Builder<Order>  $query
      */
     public function scopeAwaitingReminder(Builder $query): void
     {
         $query->where('status', OrderStatus::Abandoned)
-            ->whereNull('reminder_sent_at')
             ->whereNotExists(fn (QueryBuilder $other) => $other
                 ->from('orders as other_orders')
                 ->whereColumn('other_orders.id', '!=', 'orders.id')
                 ->whereRaw('lower(other_orders.buyer_email) = lower(orders.buyer_email)')
                 ->where(fn (QueryBuilder $other) => $other
                     ->where('other_orders.status', '!=', OrderStatus::Abandoned->value)
-                    ->orWhereColumn('other_orders.id', '>', 'orders.id')
-                    ->orWhereNotNull('other_orders.reminder_sent_at')));
+                    ->orWhereColumn('other_orders.id', '>', 'orders.id')));
     }
 
     /**
