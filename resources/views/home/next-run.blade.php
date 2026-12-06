@@ -14,7 +14,9 @@
                         <li>{{ $nextRun['starts_at']->format('g:i A') }}</li>
                         <li>{{ $nextRun['venue'] }}@if ($nextRun['address']), {{ $nextRun['address'] }}@endif</li>
                     </ul>
-                    @if ($nextRun['map_url'])
+                    @if ($nextRun['link'] ?? null)
+                        <a class="btn btn-yellow btn-sm" href="{{ $nextRun['link']['url'] }}">{{ $nextRun['link']['label'] }}</a>
+                    @elseif ($nextRun['map_url'])
                         <a class="btn btn-yellow btn-sm" href="{{ $nextRun['map_url'] }}" target="_blank" rel="noopener">Open in Maps ↗</a>
                     @else
                         <a class="btn btn-yellow btn-sm" href="#tribes">Find your tribe ↓</a>

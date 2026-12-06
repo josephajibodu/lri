@@ -11,21 +11,47 @@ class HomeController extends Controller
 {
     /**
      * Show the community home page. While a sale runs on the Silent Disco Run's tickets, its countdown takes the
-     * top bar.
+     * top bar. The next-run card counts down to whichever comes first: the weekly run or the Silent Disco Run.
      */
     public function __invoke(): View
     {
-        $nextRun = config('lri.next_run');
-        $nextRun['starts_at'] = $this->nextRunStart($nextRun);
+        $weeklyRun = config('lri.next_run');
+        $weeklyRun['starts_at'] = $this->nextRunStart($weeklyRun);
 
         $discoRun = $this->upcomingDiscoRun();
 
         return view('home', [
-            'nextRun' => $nextRun,
+            'nextRun' => $this->soonestRun($weeklyRun, $discoRun),
             'discoRun' => $discoRun,
             'discoRunSale' => $discoRun ? EventTicketing::now('disco-run')['sale'] : null,
-            'structuredData' => $this->structuredData($nextRun),
+            'structuredData' => $this->structuredData($weeklyRun),
         ]);
+    }
+
+    /**
+     * The run for the next-run card: the Silent Disco Run, dressed as a card, when it has a date before the weekly
+     * run; otherwise the weekly run. Once the disco run starts it drops out and the weekly run is back.
+     *
+     * @param  array<string, mixed>  $weeklyRun
+     * @param  array<string, mixed>|null  $discoRun
+     * @return array<string, mixed>
+     */
+    private function soonestRun(array $weeklyRun, ?array $discoRun): array
+    {
+        if (! $discoRun || ! $discoRun['starts_at'] || $discoRun['starts_at']->gte($weeklyRun['starts_at'])) {
+            return $weeklyRun;
+        }
+
+        return [
+            'title' => $discoRun['title'],
+            'starts_at' => $discoRun['starts_at'],
+            'repeats_weekly' => false,
+            'venue' => $discoRun['venue'] ?? 'Ibadan',
+            'address' => null,
+            'map_url' => null,
+            'link' => ['label' => 'Get tickets →', 'url' => route('disco-run').'#tickets'],
+            'note' => collect([$discoRun['distance'] ?? null, $discoRun['tagline'] ?? null])->filter()->implode(' · '),
+        ];
     }
 
     /**
