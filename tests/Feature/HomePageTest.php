@@ -162,3 +162,29 @@ test('the home page drops the silent disco run once it has started', function ()
         ->assertDontSee('topbar-disco', false)
         ->assertSee('<span class="topbar-pill">Next run</span>', false);
 });
+
+test('the next-run card counts down to the silent disco run when it comes before the weekly run', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-06 12:00', 'Africa/Lagos'));
+    config()->set('lri.disco_run.starts_at', '2026-12-11 18:00');
+    config()->set('lri.next_run.starts_at', '2026-11-07 06:30');
+    config()->set('lri.next_run.repeats_weekly', true);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder(['id="next-title"', 'Ibadan Silent Disco Run', 'Fri 11 Dec 2026', '6:00 PM'], false)
+        ->assertSee('data-starts-at="2026-12-11T18:00:00+01:00">', false)
+        ->assertSee('href="'.route('disco-run').'#tickets">Get tickets →</a>', false)
+        ->assertSee('"name":"Saturday Tribe Run"', false);
+});
+
+test('the next-run card keeps the weekly run when it comes before the silent disco run', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-01 12:00', 'Africa/Lagos'));
+    config()->set('lri.disco_run.starts_at', '2026-12-11 18:00');
+    config()->set('lri.next_run.starts_at', '2026-11-07 06:30');
+    config()->set('lri.next_run.repeats_weekly', true);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder(['id="next-title"', 'Saturday Tribe Run', 'Sat 5 Dec 2026'], false)
+        ->assertSee('data-starts-at="2026-12-05T06:30:00+01:00" data-repeats-weekly', false);
+});
