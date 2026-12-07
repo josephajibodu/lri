@@ -10,6 +10,7 @@ use App\Payments\Data\PaymentUpdate;
 use App\Payments\Data\Payout;
 use App\Payments\Data\WebhookEvent;
 use App\Payments\Exceptions\PaymentProviderException;
+use App\Support\Money;
 use Illuminate\Http\Request;
 
 /**
@@ -80,4 +81,14 @@ interface PaymentProvider
      * @throws PaymentProviderException
      */
     public function payouts(): array;
+
+    /**
+     * What each buyer actually paid, keyed by our payment reference. It can be more than the payment asked for when
+     * the provider adds its fee on top for the buyer to pay.
+     *
+     * @return array<string, Money>
+     *
+     * @throws PaymentProviderException
+     */
+    public function amountsPaid(): array;
 }

@@ -57,28 +57,33 @@ function fakeBachsMoney(array $balance, array $payouts = []): void
     ]);
 }
 
-test('what should be left is paid in, less payment fees, refund fees, withdrawals and their transfer fees', function () {
+test('what should be left is paid in, less fees taken from the price, refund fees, withdrawals and their transfer fees', function () {
     Payment::factory()->succeeded()->create(['amount' => 1_000_000, 'fee' => 15_000, 'currency' => 'NGN']);
+    Payment::factory()->succeeded()->create(['amount' => 1_000_000, 'amount_paid' => 1_015_000, 'fee' => 15_000, 'currency' => 'NGN']);
     Payment::factory()->succeeded()->create(['amount' => 500_000, 'fee' => 7_500, 'currency' => 'NGN', 'order_id' => Order::factory()->create(['status' => OrderStatus::TestPayment])]);
     Payment::factory()->succeeded()->create(['amount' => 2_000_000, 'fee' => 30_000, 'currency' => 'NGN', 'status' => PaymentStatus::Refunded]);
     Payment::factory()->create(['amount' => 9_000_000, 'currency' => 'NGN', 'status' => PaymentStatus::Expired]);
 
     $check = BalanceCheck::for(
-        new AccountBalance(available: nairaOf(1_000), pending: nairaOf(0), held: nairaOf(0)),
+        new AccountBalance(available: nairaOf(12_375), pending: nairaOf(0), held: nairaOf(0)),
         [payout(10_000, 50), payout(2_000, 50, PayoutStatus::Processing), payout(99_000, 50, PayoutStatus::Failed)],
     );
 
-    // ₦15,000 in, ₦225 + ₦300 kept by Bachs, ₦12,000 withdrawn, ₦100 in transfer fees.
-    expect($check['paid_in']->format())->toBe('₦15,000')
+    // ₦25,000 in, of which one buyer paid the ₦150 fee on top. ₦225 + ₦300 came from the price, ₦12,000 withdrawn,
+    // ₦100 in transfer fees.
+    expect($check['paid_in']->format())->toBe('₦25,000')
         ->and($check['test_payments']->format())->toBe('₦5,000')
-        ->and($check['payment_fees']->format())->toBe('₦225')
+        ->and($check['payment_fees']->format())->toBe('₦375')
+        ->and($check['fees_paid_by_buyers']->format())->toBe('₦150')
+        ->and($check['fees_paid_by_us']->format())->toBe('₦225')
+        ->and($check['without_amount_paid'])->toBe(3)
         ->and($check['refund_fees']->format())->toBe('₦300')
         ->and($check['withdrawn']->format())->toBe('₦12,000')
         ->and($check['withdrawal_fees']->format())->toBe('₦100')
         ->and($check['withdrawals'])->toBe(2)
         ->and($check['on_its_way'])->toBe(1)
-        ->and($check['expected']->format())->toBe('₦2,375')
-        ->and($check['difference']->format())->toBe('-₦1,375');
+        ->and($check['expected']->format())->toBe('₦12,375')
+        ->and($check['difference']->format())->toBe('₦0');
 });
 
 test('Bachs’s balance counts money still settling and money held back', function () {
@@ -107,16 +112,30 @@ test('every withdrawal is read from Bachs, page by page, with its status in our 
         ->and($payouts['pay_1']->totalDebited->format())->toBe('₦5,050');
 });
 
+test('what each buyer paid is read from Bachs, page by page, leaving out charges nobody paid', function () {
+    $charge = fn (string $reference, string $paid): array => ['reference' => $reference, 'status' => 'succeeded', 'amount_paid' => $paid, 'currency' => 'NGN', 'fee' => '150.00'];
+
+    Http::fake([
+        'sandbox-api.bachs.io/v1/payments?limit=100&offset=0' => Http::response(['items' => [$charge('LRI-A', '10150.00'), $charge('LRI-B', '0.00')], 'pagination' => ['has_more' => true]]),
+        'sandbox-api.bachs.io/v1/payments?limit=100&offset=2' => Http::response(['items' => [$charge('LRI-C', '7105.00')], 'pagination' => ['has_more' => false]]),
+    ]);
+
+    $paid = app(PaymentManager::class)->driver('bachs')->amountsPaid();
+
+    expect(array_keys($paid))->toBe(['LRI-A', 'LRI-C'])
+        ->and($paid['LRI-C']->format())->toBe('₦7,105');
+});
+
 test('the money panel shows Bachs’s figures and whether they add up', function () {
-    Payment::factory()->succeeded()->create(['amount' => 1_000_000, 'fee' => 15_000, 'currency' => 'NGN']);
-    fakeBachsMoney(['available_balance' => '5000.00', 'pending_balance' => '0.00'], [
+    Payment::factory()->succeeded()->create(['amount' => 1_000_000, 'amount_paid' => 1_015_000, 'fee' => 15_000, 'currency' => 'NGN']);
+    fakeBachsMoney(['available_balance' => '5150.00', 'pending_balance' => '0.00'], [
         ['id' => 'pay_1', 'status' => 'completed', 'amount' => '4800.00', 'currency' => 'NGN', 'fee' => '50.00', 'total_debited' => '4850.00', 'reference' => 'WD-1', 'created_at' => '2026-12-01T10:00:00Z'],
     ]);
 
     $this->actingAs(User::factory()->withPermissions(AdminPermission::ViewBalance)->create());
 
     Livewire::test(BalanceOverview::class)
-        ->assertSeeText(['₦10,000', '₦4,800', '₦5,000 can be withdrawn', 'It all adds up']);
+        ->assertSeeText(['₦10,000', '₦150 more paid by buyers on top of the price', '₦4,800', '₦5,150 can be withdrawn', 'It all adds up']);
     Livewire::test(WithdrawalsTable::class)
         ->assertSeeText(['WD-1', '₦4,850', 'In the bank']);
 });
@@ -140,4 +159,26 @@ test('only people allowed to see the balance get the money panel, and it alone o
 
     expect(BalanceOverview::canView())->toBeTrue()->and(SalesOverview::canView())->toBeFalse();
     $this->get('/admin/dashboard')->assertOk();
+});
+
+test('the backfill fills in what each buyer paid from Bachs, and running it again changes nothing', function () {
+    $onTop = Payment::factory()->succeeded()->create(['reference' => 'LRI-AAAAAA-0001', 'amount' => 1_000_000, 'currency' => 'NGN']);
+    $early = Payment::factory()->succeeded()->create(['reference' => 'LRI-BBBBBB-0001', 'amount' => 1_000_000, 'currency' => 'NGN']);
+    $notAtBachs = Payment::factory()->succeeded()->create(['reference' => 'LRI-CCCCCC-0001', 'amount' => 1_000_000, 'currency' => 'NGN']);
+    Http::fake(['sandbox-api.bachs.io/v1/payments*' => Http::response(['items' => [
+        ['reference' => 'LRI-AAAAAA-0001', 'status' => 'succeeded', 'amount_paid' => '10150.00', 'currency' => 'NGN'],
+        ['reference' => 'LRI-BBBBBB-0001', 'status' => 'succeeded', 'amount_paid' => '10000.00', 'currency' => 'NGN'],
+    ], 'pagination' => ['has_more' => false]])]);
+
+    $this->artisan('payments:backfill-amount-paid --dry-run')->expectsOutputToContain('Would update 2 payments')->assertSuccessful();
+
+    expect($onTop->fresh()->amount_paid)->toBeNull();
+
+    $this->artisan('payments:backfill-amount-paid')->expectsOutputToContain('Updated 2 payments, 0 already right')->assertSuccessful();
+
+    expect($onTop->fresh()->amount_paid)->toBe(1_015_000)
+        ->and($early->fresh()->amount_paid)->toBe(1_000_000)
+        ->and($notAtBachs->fresh()->amount_paid)->toBeNull();
+
+    $this->artisan('payments:backfill-amount-paid')->expectsOutputToContain('Updated 0 payments, 2 already right')->assertSuccessful();
 });

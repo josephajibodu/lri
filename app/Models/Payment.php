@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'failure_reason',
     'failure_message',
     'amount',
+    'amount_paid',
     'currency',
     'fee',
     'provider_checkout_id',
@@ -79,6 +80,7 @@ class Payment extends Model
             'status' => PaymentStatus::class,
             'failure_reason' => PaymentFailureReason::class,
             'amount' => 'integer',
+            'amount_paid' => 'integer',
             'fee' => 'integer',
             'expires_at' => 'datetime',
             'paid_at' => 'datetime',
@@ -101,6 +103,14 @@ class Payment extends Model
     public function checkoutEvents(): HasMany
     {
         return $this->hasMany(CheckoutEvent::class);
+    }
+
+    /**
+     * What the buyer actually paid on this attempt, or null before the money arrived.
+     */
+    public function amountPaid(): ?Money
+    {
+        return $this->amount_paid === null ? null : Money::of($this->amount_paid, $this->currency);
     }
 
     /**

@@ -35,7 +35,8 @@ class PaymentsRelationManager extends RelationManager
                     ->description(fn (Payment $payment): ?string => $payment->failure_message)
                     ->placeholder('–')
                     ->wrap(),
-                TextColumn::make('amount')->formatStateUsing(fn (Payment $payment): string => $payment->money()->format())->alignEnd(),
+                TextColumn::make('amount')->label('Asked for')->formatStateUsing(fn (Payment $payment): string => $payment->money()->format())->alignEnd(),
+                TextColumn::make('amount_paid')->label('Buyer paid')->formatStateUsing(fn (Payment $payment): string => $payment->amountPaid()?->format() ?? '–')->alignEnd()->placeholder('–'),
                 TextColumn::make('fee')->formatStateUsing(fn (Payment $payment): string => $payment->fee === null ? '–' : Money::of($payment->fee, $payment->currency)->format())->alignEnd()->placeholder('–'),
                 TextColumn::make('provider_lines')
                     ->label('Provider')

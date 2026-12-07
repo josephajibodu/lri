@@ -19,7 +19,7 @@ class OrdersTable
     public static function configure(Table $table): Table
     {
         return $table
-            ->modifyQueryUsing(fn (Builder $query) => $query->with(['ticketType', 'latestPayment', 'coupon']))
+            ->modifyQueryUsing(fn (Builder $query) => $query->with(['ticketType', 'latestPayment', 'coupon', 'payments']))
             ->defaultSort('created_at', 'desc')
             ->columns([
                 TextColumn::make('reference')
@@ -38,6 +38,13 @@ class OrdersTable
                     ->formatStateUsing(fn (Order $order): string => $order->total()->format())
                     ->alignEnd()
                     ->sortable(),
+                TextColumn::make('amount_paid')
+                    ->label('Buyer paid')
+                    ->state(fn (Order $order): ?string => $order->amountPaid()?->format())
+                    ->description(fn (Order $order): ?string => $order->amountReceived() ? $order->amountReceived()->format().' to us' : null)
+                    ->tooltip('What the buyer paid, Bachs’s fee included, and what reached us after the fee')
+                    ->placeholder('–')
+                    ->alignEnd(),
                 TextColumn::make('coupon.code')
                     ->label('Coupon')
                     ->description(fn (Order $order): ?string => $order->coupon ? '−'.$order->discount()->format() : null)

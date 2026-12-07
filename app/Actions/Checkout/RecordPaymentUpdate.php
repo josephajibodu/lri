@@ -53,6 +53,9 @@ class RecordPaymentUpdate
                 'provider_payment_id' => $update->paymentId ?? $payment->provider_payment_id,
                 'provider_status' => $update->providerStatus,
                 'fee' => $update->fee?->currency === $payment->currency ? $update->fee->amount : $payment->fee,
+                'amount_paid' => in_array($status, [PaymentStatus::Succeeded, PaymentStatus::Underpaid], true) && $update->amount?->currency === $payment->currency
+                    ? $update->amount->amount
+                    : $payment->amount_paid,
                 'failure_reason' => $status === PaymentStatus::Succeeded ? null : ($failureReason ?? $payment->failure_reason),
                 'failure_message' => $status === PaymentStatus::Succeeded ? null : ($failureMessage ?? $payment->failure_message),
                 'paid_at' => $status === PaymentStatus::Succeeded ? ($payment->paid_at ?? $update->occurredAt ?? now()) : $payment->paid_at,

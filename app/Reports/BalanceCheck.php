@@ -16,10 +16,12 @@ use Illuminate\Support\Facades\Cache;
  * Whether the money the payment provider holds adds up with what buyers paid and what was withdrawn. Always covers
  * every payment since sales began, since the balance does too.
  *
- * What should be left is everything paid in, less the provider's fee on each payment, less what refunds cost, less
- * every withdrawal and its fee. Anything else is the difference, for someone to look into. A refund costs the fee,
- * since the provider keeps it and sends the rest back. A partly refunded payment counts as paid in full and a short
- * payment not at all, since neither says how much, so both are listed as unsure.
+ * What should be left is every ticket payment, less the provider's fees that came out of our money, less every
+ * withdrawal and its fee. Anything else is the difference, for someone to look into. The provider takes its fee from
+ * what the buyer paid, so when the buyer paid it on top of the ticket price (amount_paid is more than amount) it costs
+ * us nothing; only the earliest payments, made before that, had it taken from the price. A refund sends back what the
+ * buyer paid less the fee. A partly refunded payment counts as paid in full and a short payment not at all, since
+ * neither says how much went back or came in, so both are listed as unsure.
  */
 final class BalanceCheck
 {
@@ -56,7 +58,7 @@ final class BalanceCheck
 
     /**
      * @param  list<Payout>  $payouts
-     * @return array{paid_in: Money, test_payments: Money, payment_fees: Money, refunds: int, refund_fees: Money, unsure: int, withdrawn: Money, withdrawal_fees: Money, withdrawals: int, on_its_way: int, expected: Money, actual: ?Money, difference: ?Money}
+     * @return array{paid_in: Money, test_payments: Money, payment_fees: Money, fees_paid_by_buyers: Money, fees_paid_by_us: Money, without_amount_paid: int, refunds: int, refund_fees: Money, unsure: int, withdrawn: Money, withdrawal_fees: Money, withdrawals: int, on_its_way: int, expected: Money, actual: ?Money, difference: ?Money}
      */
     public static function for(?AccountBalance $balance, array $payouts, string $currency = 'NGN'): array
     {
@@ -65,22 +67,26 @@ final class BalanceCheck
         $kept = (clone $collected)->whereIn('status', [PaymentStatus::Succeeded, PaymentStatus::Disputed, PaymentStatus::PartiallyRefunded]);
         $paidIn = (int) (clone $kept)->sum('amount');
         $paymentFees = (int) (clone $kept)->sum('fee');
+        $feesPaidByUs = (clone $kept)->get(['amount', 'amount_paid', 'fee'])->sum(fn (Payment $payment): int => self::feePaidByUs($payment));
         $testPayments = (int) (clone $kept)->whereRelation('order', 'status', OrderStatus::TestPayment)->sum('amount');
 
         $refunded = (clone $collected)->where('status', PaymentStatus::Refunded);
-        $refundFees = (int) (clone $refunded)->sum('fee');
+        $refundFees = (clone $refunded)->get(['amount', 'amount_paid', 'fee'])->sum(fn (Payment $payment): int => self::feePaidByUs($payment));
 
         $withdrawals = collect($payouts)->filter(fn (Payout $payout): bool => $payout->status->tookMoney() && $payout->totalDebited->currency === $currency);
         $withdrawn = $withdrawals->sum(fn (Payout $payout): int => $payout->totalDebited->amount - $payout->fee->amount);
         $withdrawalFees = $withdrawals->sum(fn (Payout $payout): int => $payout->fee->amount);
 
-        $expected = $paidIn - $paymentFees - $refundFees - $withdrawn - $withdrawalFees;
+        $expected = $paidIn - $feesPaidByUs - $refundFees - $withdrawn - $withdrawalFees;
         $actual = $balance?->total();
 
         return [
             'paid_in' => Money::of($paidIn, $currency),
             'test_payments' => Money::of($testPayments, $currency),
             'payment_fees' => Money::of($paymentFees, $currency),
+            'fees_paid_by_buyers' => Money::of($paymentFees - $feesPaidByUs, $currency),
+            'fees_paid_by_us' => Money::of($feesPaidByUs, $currency),
+            'without_amount_paid' => (clone $collected)->whereNull('amount_paid')->count(),
             'refunds' => (clone $refunded)->count(),
             'refund_fees' => Money::of($refundFees, $currency),
             'unsure' => Payment::query()->where('currency', $currency)->whereIn('status', [PaymentStatus::PartiallyRefunded, PaymentStatus::Underpaid])->count(),
@@ -92,6 +98,17 @@ final class BalanceCheck
             'actual' => $actual,
             'difference' => $actual === null ? null : Money::of($actual->amount - $expected, $currency),
         ];
+    }
+
+    /**
+     * The part of a payment's fee that came out of the ticket price rather than on top of it. A payment that doesn't
+     * say what the buyer paid counts as paying nothing on top.
+     */
+    private static function feePaidByUs(Payment $payment): int
+    {
+        $paidOnTop = $payment->amount_paid === null ? 0 : max(0, $payment->amount_paid - $payment->amount);
+
+        return max(0, (int) $payment->fee - $paidOnTop);
     }
 
     private static function cacheKey(string $currency): string

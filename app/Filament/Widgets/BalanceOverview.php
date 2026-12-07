@@ -52,12 +52,17 @@ class BalanceOverview extends StatsOverviewWidget
         $missing = '–';
 
         return [
-            Stat::make('Paid in by buyers', $check['paid_in']->format())
+            Stat::make('Ticket payments', $check['paid_in']->format())
                 ->description($check['test_payments']->amount > 0
                     ? 'Includes '.$check['test_payments']->format().' of test payments'
-                    : 'Every payment that came in'),
-            Stat::make('Bachs fees on payments', Money::of($check['payment_fees']->amount + $check['refund_fees']->amount, $check['payment_fees']->currency)->format())
-                ->description('Taken from each payment as it came in'.($check['refunds'] > 0 ? ' · '.$check['refunds'].' refunded '.str('payment')->plural($check['refunds']).' kept '.$check['refund_fees']->format() : '')),
+                    : 'The ticket prices paid, without Bachs’s fee'),
+            Stat::make('Bachs fees taken from our money', Money::of($check['fees_paid_by_us']->amount + $check['refund_fees']->amount, $check['payment_fees']->currency)->format())
+                ->description(collect([
+                    $check['fees_paid_by_buyers']->format().' more paid by buyers on top of the price',
+                    $check['refunds'] > 0 ? $check['refunds'].' refunded '.str('payment')->plural($check['refunds']).' cost '.$check['refund_fees']->format() : null,
+                    $check['without_amount_paid'] > 0 ? $check['without_amount_paid'].' '.str('payment')->plural($check['without_amount_paid']).' missing what the buyer paid: run payments:backfill-amount-paid' : null,
+                ])->filter()->implode(' · '))
+                ->color($check['without_amount_paid'] > 0 ? 'warning' : null),
             Stat::make('Withdrawn to the bank', $live === null ? $missing : $check['withdrawn']->format())
                 ->description($live === null ? 'From Bachs' : collect([
                     $check['withdrawals'].' '.str('withdrawal')->plural($check['withdrawals']),
@@ -65,7 +70,7 @@ class BalanceOverview extends StatsOverviewWidget
                     $check['on_its_way'] > 0 ? $check['on_its_way'].' on its way' : null,
                 ])->filter()->implode(' · ')),
             Stat::make('Should be left', $live === null ? $missing : $check['expected']->format())
-                ->description('Paid in, less fees, withdrawals and transfer fees'),
+                ->description('Ticket payments, less fees from our money, withdrawals and transfer fees'),
             Stat::make('In Bachs now', $check['actual']?->format() ?? $missing)
                 ->description($live === null ? 'Couldn’t reach Bachs' : $this->balanceParts($live['balance']))
                 ->color('primary'),

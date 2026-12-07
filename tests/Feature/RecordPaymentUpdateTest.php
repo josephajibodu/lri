@@ -30,6 +30,12 @@ function record(Payment $payment, PaymentStatus $status, array $details = []): P
     return app(RecordPaymentUpdate::class)->handle($payment, new PaymentUpdate(...['status' => $status, 'providerStatus' => $status->value, ...$amountPaid, ...$details]));
 }
 
+test('a payment keeps what the buyer actually paid, fee on top included', function () {
+    $paid = record($this->payment, PaymentStatus::Succeeded, ['amount' => Money::of(2_030_000, 'NGN'), 'fee' => Money::of(30_000, 'NGN')]);
+
+    expect($paid)->amount->toBe(2_000_000)->amount_paid->toBe(2_030_000);
+});
+
 test('a succeeded payment marks the order paid and issues one ticket per seat, once', function () {
     $paid = record($this->payment, PaymentStatus::Succeeded, ['paymentId' => 'pay_1', 'method' => PaymentMethod::Card, 'amount' => Money::of(2_000_000, 'NGN'), 'fee' => Money::of(30_000, 'NGN')]);
     record($this->payment, PaymentStatus::Succeeded, ['amount' => Money::of(2_000_000, 'NGN')]);

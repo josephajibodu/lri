@@ -38,6 +38,11 @@ class OrderInfolist
                         TextEntry::make('amount')
                             ->label('Total')
                             ->formatStateUsing(fn (Order $order): string => $order->quantity.' × '.$order->unitPrice()->format().($order->coupon ? ' − '.$order->discount()->format() : '').' = '.$order->total()->format()),
+                        TextEntry::make('amount_paid')
+                            ->label('Buyer paid')
+                            ->state(fn (Order $order): ?string => $order->amountPaid()?->format())
+                            ->helperText(fn (Order $order): ?string => $order->amountReceived() ? $order->amountReceived()->format().' reached us after Bachs’s fee' : null)
+                            ->placeholder('Nothing yet'),
                         TextEntry::make('coupon.code')
                             ->label('Coupon')
                             ->placeholder('None')
