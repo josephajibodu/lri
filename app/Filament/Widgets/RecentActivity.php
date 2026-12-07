@@ -14,7 +14,7 @@ use Filament\Widgets\TableWidget;
  */
 class RecentActivity extends TableWidget
 {
-    protected static ?int $sort = 6;
+    protected static ?int $sort = 8;
 
     protected int|string|array $columnSpan = 'full';
 

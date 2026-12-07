@@ -1,0 +1,108 @@
+<?php
+
+namespace App\Filament\Widgets;
+
+use App\Filament\Widgets\Concerns\ReadsProviderBalance;
+use App\Payments\Data\AccountBalance;
+use App\Reports\BalanceCheck;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
+use Filament\Widgets\StatsOverviewWidget;
+use Filament\Widgets\StatsOverviewWidget\Stat;
+use Livewire\Attributes\On;
+
+/**
+ * Whether the money in Bachs adds up: paid in, less fees and withdrawals, against what Bachs says it holds. Covers
+ * everything since sales began, whatever period the dashboard shows.
+ */
+class BalanceOverview extends StatsOverviewWidget
+{
+    use ReadsProviderBalance;
+
+    protected static ?int $sort = 2;
+
+    protected ?string $pollingInterval = null;
+
+    protected ?string $heading = 'Money in Bachs';
+
+    protected int|array|null $columns = 3;
+
+    /**
+     * Show Bachs's latest figures after someone asks it again from the withdrawals table.
+     */
+    #[On('balance-refreshed')]
+    public function refreshBalance(): void
+    {
+        $this->providerMoney = null;
+    }
+
+    protected function getDescription(): ?string
+    {
+        $live = $this->providerMoney();
+
+        return 'Since sales began, whatever period is picked above. '.($live === null
+            ? 'Bachs couldn’t be reached just now, so its figures are missing.'
+            : 'Bachs checked at '.CarbonImmutable::createFromTimestamp($live['fetched_at'])->setTimezone('Africa/Lagos')->format('g:i A').'.');
+    }
+
+    protected function getStats(): array
+    {
+        $live = $this->providerMoney();
+        $check = BalanceCheck::for($live['balance'] ?? null, $live['payouts'] ?? []);
+        $missing = '–';
+
+        return [
+            Stat::make('Paid in by buyers', $check['paid_in']->format())
+                ->description($check['test_payments']->amount > 0
+                    ? 'Includes '.$check['test_payments']->format().' of test payments'
+                    : 'Every payment that came in'),
+            Stat::make('Bachs fees on payments', Money::of($check['payment_fees']->amount + $check['refund_fees']->amount, $check['payment_fees']->currency)->format())
+                ->description('Taken from each payment as it came in'.($check['refunds'] > 0 ? ' · '.$check['refunds'].' refunded '.str('payment')->plural($check['refunds']).' kept '.$check['refund_fees']->format() : '')),
+            Stat::make('Withdrawn to the bank', $live === null ? $missing : $check['withdrawn']->format())
+                ->description($live === null ? 'From Bachs' : collect([
+                    $check['withdrawals'].' '.str('withdrawal')->plural($check['withdrawals']),
+                    $check['withdrawal_fees']->format().' in transfer fees',
+                    $check['on_its_way'] > 0 ? $check['on_its_way'].' on its way' : null,
+                ])->filter()->implode(' · ')),
+            Stat::make('Should be left', $live === null ? $missing : $check['expected']->format())
+                ->description('Paid in, less fees, withdrawals and transfer fees'),
+            Stat::make('In Bachs now', $check['actual']?->format() ?? $missing)
+                ->description($live === null ? 'Couldn’t reach Bachs' : $this->balanceParts($live['balance']))
+                ->color('primary'),
+            Stat::make('Difference', $check['difference']?->format() ?? $missing)
+                ->description($this->differenceNote($check['difference'], $check['unsure']))
+                ->color(match (true) {
+                    $check['difference'] === null => 'gray',
+                    $check['difference']->amount === 0 => 'success',
+                    default => 'warning',
+                }),
+        ];
+    }
+
+    /**
+     * How Bachs's balance splits up, leaving out parts that are empty.
+     */
+    private function balanceParts(AccountBalance $balance): string
+    {
+        return collect([
+            $balance->available->format().' can be withdrawn',
+            $balance->pending->amount > 0 ? $balance->pending->format().' still settling' : null,
+            $balance->held->amount > 0 ? $balance->held->format().' held back' : null,
+        ])->filter()->implode(' · ');
+    }
+
+    /**
+     * What the difference means, in words.
+     */
+    private function differenceNote(?Money $difference, int $unsure): string
+    {
+        $note = match (true) {
+            $difference === null => 'Needs Bachs’s figures',
+            $difference->amount === 0 => 'It all adds up',
+            $difference->amount > 0 => 'Bachs holds more than expected',
+            default => 'Bachs holds less than expected',
+        };
+
+        return $unsure > 0 ? $note.' · '.$unsure.' partly refunded or short '.str('payment')->plural($unsure).' can’t be counted exactly' : $note;
+    }
+}

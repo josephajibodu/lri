@@ -13,7 +13,7 @@ class SalesBySourceTable extends TableWidget
 {
     use ReadsReportPeriod;
 
-    protected static ?int $sort = 5;
+    protected static ?int $sort = 7;
 
     protected int|string|array $columnSpan = 'full';
 

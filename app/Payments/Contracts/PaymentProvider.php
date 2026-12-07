@@ -3,9 +3,11 @@
 namespace App\Payments\Contracts;
 
 use App\Enums\PaymentMethod;
+use App\Payments\Data\AccountBalance;
 use App\Payments\Data\CheckoutRequest;
 use App\Payments\Data\CheckoutSession;
 use App\Payments\Data\PaymentUpdate;
+use App\Payments\Data\Payout;
 use App\Payments\Data\WebhookEvent;
 use App\Payments\Exceptions\PaymentProviderException;
 use Illuminate\Http\Request;
@@ -62,4 +64,20 @@ interface PaymentProvider
      * @param  array<string, mixed>  $payload
      */
     public function parseWebhook(array $payload): WebhookEvent;
+
+    /**
+     * What the provider is holding for us in the currency right now.
+     *
+     * @throws PaymentProviderException
+     */
+    public function balance(string $currency): AccountBalance;
+
+    /**
+     * Every withdrawal from the provider to a bank, newest first.
+     *
+     * @return list<Payout>
+     *
+     * @throws PaymentProviderException
+     */
+    public function payouts(): array;
 }

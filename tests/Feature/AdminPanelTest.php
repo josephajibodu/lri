@@ -108,6 +108,26 @@ test('the dashboard period filter can be changed', function () {
     Livewire::test(Dashboard::class)->set('filters.range', 'custom')->assertOk();
 });
 
+test('the dashboard opens on all time', function () {
+    $this->actingAs($this->admin);
+
+    Livewire::test(Dashboard::class)->assertSet('filters.range', 'all');
+});
+
+test('tickets sold over part of the sale also shows the total sold, so it adds up with what’s left', function () {
+    $ticketType = TicketType::factory()->limitedTo(100)->create();
+    Order::factory()->paid()->for($ticketType)->create(['quantity' => 5, 'paid_at' => now()]);
+    Order::factory()->paid()->for($ticketType)->create(['quantity' => 3, 'paid_at' => now()->subDays(40)]);
+
+    $this->actingAs($this->admin);
+
+    Livewire::test(SalesOverview::class, ['pageFilters' => ['range' => '30']])
+        ->assertSeeText(['Tickets sold · last 30 days', '8 sold in total · 92 left']);
+    Livewire::test(SalesOverview::class, ['pageFilters' => ['range' => 'all']])
+        ->assertSeeText('92 left')
+        ->assertDontSeeText('sold in total');
+});
+
 test('orders can be found by buyer or reference', function () {
     $this->actingAs($this->admin);
     $ada = Order::factory()->create(['buyer_name' => 'Ada Bello', 'buyer_email' => 'ada@example.com']);
