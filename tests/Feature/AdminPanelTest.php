@@ -128,6 +128,14 @@ test('tickets sold over part of the sale also shows the total sold, so it adds u
         ->assertDontSeeText('sold in total');
 });
 
+test('the orders list shows what each buyer paid and what reached us after Bachs’s fee', function () {
+    $this->actingAs($this->admin);
+    $order = Order::factory()->paid()->create(['amount' => 1_000_000]);
+    Payment::factory()->for($order)->succeeded()->create(['amount' => 1_000_000, 'amount_paid' => 1_015_000, 'fee' => 15_000]);
+
+    Livewire::test(ListOrders::class)->assertSeeText(['₦10,150', '₦10,000 to us']);
+});
+
 test('orders can be found by buyer or reference', function () {
     $this->actingAs($this->admin);
     $ada = Order::factory()->create(['buyer_name' => 'Ada Bello', 'buyer_email' => 'ada@example.com']);

@@ -297,6 +297,27 @@ class Order extends Model
     }
 
     /**
+     * What the buyer actually paid across this order's payments, Bachs's fee included when they paid it on top. Null
+     * until a payment says how much arrived.
+     */
+    public function amountPaid(): ?Money
+    {
+        $paid = $this->payments->whereNotNull('amount_paid');
+
+        return $paid->isEmpty() ? null : Money::of((int) $paid->sum('amount_paid'), $this->currency);
+    }
+
+    /**
+     * What reached the club from this order's payments: what the buyer paid, less Bachs's fee.
+     */
+    public function amountReceived(): ?Money
+    {
+        $paid = $this->payments->whereNotNull('amount_paid');
+
+        return $paid->isEmpty() ? null : Money::of((int) $paid->sum(fn (Payment $payment): int => $payment->amount_paid - (int) $payment->fee), $this->currency);
+    }
+
+    /**
      * The buyer's link to their order, signed so only someone who was given it can open it.
      *
      * @param  array<string, string>  $query

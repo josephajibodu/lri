@@ -48,7 +48,7 @@ class BalanceOverview extends StatsOverviewWidget
     protected function getStats(): array
     {
         $live = $this->providerMoney();
-        $check = BalanceCheck::for($live['balance'] ?? null, $live['payouts'] ?? [], $live['amounts_paid'] ?? []);
+        $check = BalanceCheck::for($live['balance'] ?? null, $live['payouts'] ?? []);
         $missing = '–';
 
         return [
@@ -56,11 +56,13 @@ class BalanceOverview extends StatsOverviewWidget
                 ->description($check['test_payments']->amount > 0
                     ? 'Includes '.$check['test_payments']->format().' of test payments'
                     : 'The ticket prices paid, without Bachs’s fee'),
-            Stat::make('Bachs fees taken from our money', $live === null ? $missing : Money::of($check['fees_paid_by_us']->amount + $check['refund_fees']->amount, $check['payment_fees']->currency)->format())
-                ->description($live === null ? 'Needs Bachs’s figures' : collect([
+            Stat::make('Bachs fees taken from our money', Money::of($check['fees_paid_by_us']->amount + $check['refund_fees']->amount, $check['payment_fees']->currency)->format())
+                ->description(collect([
                     $check['fees_paid_by_buyers']->format().' more paid by buyers on top of the price',
                     $check['refunds'] > 0 ? $check['refunds'].' refunded '.str('payment')->plural($check['refunds']).' cost '.$check['refund_fees']->format() : null,
-                ])->filter()->implode(' · ')),
+                    $check['without_amount_paid'] > 0 ? $check['without_amount_paid'].' '.str('payment')->plural($check['without_amount_paid']).' missing what the buyer paid: run payments:backfill-amount-paid' : null,
+                ])->filter()->implode(' · '))
+                ->color($check['without_amount_paid'] > 0 ? 'warning' : null),
             Stat::make('Withdrawn to the bank', $live === null ? $missing : $check['withdrawn']->format())
                 ->description($live === null ? 'From Bachs' : collect([
                     $check['withdrawals'].' '.str('withdrawal')->plural($check['withdrawals']),
