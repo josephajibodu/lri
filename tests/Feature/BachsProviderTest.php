@@ -348,3 +348,22 @@ test('events the site does not act on carry no payment update', function () {
     expect(bachs()->parseWebhook(['id' => 'evt_1', 'type' => 'customer.created', 'data' => []])->payment)->toBeNull()
         ->and(bachs()->parseWebhook(['id' => 'evt_2', 'type' => 'checkout.completed', 'data' => ['payment_status' => 'no_payment_required']])->payment)->toBeNull();
 });
+
+test('when the buyer pays the fee on top, both kinds of paid event report the amount with the fee', function (array $payload) {
+    $payment = bachs()->parseWebhook($payload)->payment;
+
+    expect($payment->status)->toBe(PaymentStatus::Succeeded)
+        ->and($payment->amount->format())->toBe('₦10,150');
+})->with([
+    'collection.succeeded' => [['id' => 'evt_1', 'type' => 'collection.succeeded', 'created_at' => '2026-12-07T09:32:43Z', 'data' => [
+        'charge_id' => 'ch_1', 'checkout_id' => 'chk_1', 'reference' => 'LRI-AAAAAA-BBBB', 'status' => 'SUCCEEDED',
+        'amount' => '10150.00', 'currency' => 'NGN', 'settlement_amount' => '10000.00', 'settlement_currency' => 'NGN',
+        'processing_fee' => '150.00', 'processing_fee_currency' => 'NGN', 'fee_bearer' => 'customer',
+        'payment_method_details' => ['type' => 'bank_transfer'],
+    ]]],
+    'checkout.completed' => [['id' => 'evt_2', 'type' => 'checkout.completed', 'created_at' => '2026-12-07T06:33:17Z', 'data' => [
+        'checkout_id' => 'chk_1', 'status' => 'completed', 'payment_status' => 'paid', 'amount' => '10000.00', 'subtotal' => '10000.00',
+        'currency' => 'NGN', 'reference' => 'LRI-AAAAAA-BBBB',
+        'charge' => ['id' => 'ch_1', 'amount' => '10150.00', 'currency' => 'NGN', 'settlement_amount' => '10000.00', 'status' => 'succeeded'],
+    ]]],
+]);
