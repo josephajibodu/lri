@@ -5,10 +5,13 @@ namespace App\Payments\Providers;
 use App\Enums\PaymentFailureReason;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Enums\PayoutStatus;
 use App\Payments\Contracts\PaymentProvider;
+use App\Payments\Data\AccountBalance;
 use App\Payments\Data\CheckoutRequest;
 use App\Payments\Data\CheckoutSession;
 use App\Payments\Data\PaymentUpdate;
+use App\Payments\Data\Payout;
 use App\Payments\Data\WebhookEvent;
 use App\Payments\Exceptions\PaymentProviderException;
 use App\Support\Money;
@@ -156,6 +159,65 @@ class BachsProvider implements PaymentProvider
             failureMessage: $failureMessage,
             occurredAt: $this->date($charge['completed_at'] ?? $session['completed_at'] ?? null),
         );
+    }
+
+    /**
+     * Bachs keeps one balance per currency. A currency it doesn't list holds nothing.
+     */
+    public function balance(string $currency): AccountBalance
+    {
+        $currency = strtoupper($currency);
+        $balances = $this->send(fn (PendingRequest $http) => $http->get('/v1/balances'))->json('balances') ?? [];
+        $balance = collect($balances)->firstWhere('currency', $currency) ?? [];
+        $amount = fn (string ...$keys): Money => Money::of(
+            array_sum(array_map(fn (string $key): int => Money::fromDecimal((string) ($balance[$key] ?? '0'), $currency)->amount, $keys)),
+            $currency,
+        );
+
+        return new AccountBalance(
+            available: $amount('available_balance'),
+            pending: $amount('pending_balance'),
+            held: $amount('reserve_balance', 'held_for_disputes'),
+        );
+    }
+
+    /**
+     * Bachs lists payouts 100 at a time. The fee and the total taken are in the balance's currency, and the amount
+     * in the currency the bank received.
+     */
+    public function payouts(): array
+    {
+        $payouts = [];
+        $offset = 0;
+
+        do {
+            $page = $this->send(fn (PendingRequest $http) => $http->get('/v1/payouts', ['limit' => 100, 'offset' => $offset]))->json();
+            $items = $page['items'] ?? [];
+
+            foreach ($items as $item) {
+                $sourceCurrency = $item['source_currency'] ?? $item['currency'];
+
+                $payouts[] = new Payout(
+                    id: $item['id'],
+                    status: match (strtolower((string) ($item['status'] ?? ''))) {
+                        'completed' => PayoutStatus::Completed,
+                        'failed', 'rejected' => PayoutStatus::Failed,
+                        default => PayoutStatus::Processing,
+                    },
+                    amount: Money::fromDecimal((string) $item['amount'], $item['currency']),
+                    fee: Money::fromDecimal((string) ($item['fee'] ?? '0'), $sourceCurrency),
+                    totalDebited: Money::fromDecimal((string) ($item['total_debited'] ?? $item['amount']), $sourceCurrency),
+                    reference: $item['reference'] ?? null,
+                    createdAt: $this->date($item['created_at'] ?? null),
+                    completedAt: $this->date($item['completed_at'] ?? null),
+                    failureReason: $item['failure_reason'] ?? null,
+                );
+            }
+
+            $offset += count($items);
+        } while ($items !== [] && $offset < ($page['total'] ?? 0));
+
+        return collect($payouts)->sortByDesc(fn (Payout $payout): int => $payout->createdAt?->getTimestamp() ?? 0)->values()->all();
     }
 
     /**

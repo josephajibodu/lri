@@ -27,7 +27,9 @@ class Dashboard extends BaseDashboard
 
     public static function canAccess(): bool
     {
-        return auth()->user()?->can(AdminPermission::ViewDashboard->value) ?? false;
+        $user = auth()->user();
+
+        return $user?->can(AdminPermission::ViewDashboard->value) || $user?->can(AdminPermission::ViewBalance->value);
     }
 
     /**

@@ -12,6 +12,7 @@ use Filament\Support\Contracts\HasLabel;
 enum AdminPermission: string implements HasDescription, HasLabel
 {
     case ViewDashboard = 'view dashboard';
+    case ViewBalance = 'view balance';
     case ManageOrders = 'manage orders';
     case UseHeadsetDesk = 'use headset desk';
     case ManageTicketTypes = 'manage ticket types';
@@ -30,6 +31,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
     {
         return match ($this) {
             self::ViewDashboard => 'Sales dashboard',
+            self::ViewBalance => 'Money in Bachs',
             self::ManageOrders => 'Orders',
             self::UseHeadsetDesk => 'Headset desk',
             self::ManageTicketTypes => 'Ticket types',
@@ -50,6 +52,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
     {
         return match ($this) {
             self::ViewDashboard => 'Money in, the checkout funnel, ways to pay and where visitors and buyers come from.',
+            self::ViewBalance => 'On the dashboard: what Bachs holds right now, every withdrawal to the bank, and whether the two add up with sales.',
             self::ManageOrders => 'Every order with the buyer’s details, payments and journey. Can email tickets again, release disputed ones and mark test payments.',
             self::UseHeadsetDesk => 'Find tickets, fill in names and hand over headsets on the day.'.(config('lri.headset_desk.open') ? '' : ' Hidden for now: only super admins can open it.'),
             self::ManageTicketTypes => 'Prices, ticket limits and when sales open.',
