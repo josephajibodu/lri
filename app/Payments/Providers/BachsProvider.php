@@ -221,6 +221,31 @@ class BachsProvider implements PaymentProvider
     }
 
     /**
+     * Bachs lists charges 100 at a time. When it adds its fee for the buyer to pay, a charge's amount_paid includes
+     * that fee while our payment's amount doesn't.
+     */
+    public function amountsPaid(): array
+    {
+        $amounts = [];
+        $offset = 0;
+
+        do {
+            $page = $this->send(fn (PendingRequest $http) => $http->get('/v1/payments', ['limit' => 100, 'offset' => $offset]))->json();
+            $items = $page['items'] ?? [];
+
+            foreach ($items as $item) {
+                if (filled($item['reference'] ?? null) && (float) ($item['amount_paid'] ?? 0) > 0) {
+                    $amounts[$item['reference']] = Money::fromDecimal((string) $item['amount_paid'], $item['currency']);
+                }
+            }
+
+            $offset += count($items);
+        } while ($items !== [] && ($page['pagination']['has_more'] ?? false));
+
+        return $amounts;
+    }
+
+    /**
      * Bachs signs "{timestamp}.{raw body}" with HMAC-SHA256. The X-Bachs-Signature-V2 header can carry
      * several signatures while a secret is being rotated, and any one of them matching is enough.
      */
