@@ -56,7 +56,7 @@ class Dashboard extends BaseDashboard
                                 'all' => 'All time',
                                 'custom' => 'Pick dates',
                             ])
-                            ->default('30')
+                            ->default('all')
                             ->selectablePlaceholder(false)
                             ->live(),
                         DatePicker::make('startDate')
