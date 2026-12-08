@@ -23,4 +23,33 @@ final readonly class AccountBalance
     {
         return Money::of($this->available->amount + $this->pending->amount + $this->held->amount, $this->available->currency);
     }
+
+    /**
+     * The balance as plain values, so it can be cached: the cache won't rebuild objects it reads back.
+     *
+     * @return array{available: int, pending: int, held: int, currency: string}
+     */
+    public function toArray(): array
+    {
+        return [
+            'available' => $this->available->amount,
+            'pending' => $this->pending->amount,
+            'held' => $this->held->amount,
+            'currency' => $this->available->currency,
+        ];
+    }
+
+    /**
+     * A balance back from what toArray() gave.
+     *
+     * @param  array{available: int, pending: int, held: int, currency: string}  $balance
+     */
+    public static function fromArray(array $balance): self
+    {
+        return new self(
+            available: Money::of($balance['available'], $balance['currency']),
+            pending: Money::of($balance['pending'], $balance['currency']),
+            held: Money::of($balance['held'], $balance['currency']),
+        );
+    }
 }

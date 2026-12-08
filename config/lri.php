@@ -456,4 +456,41 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Selar Product Widgets (test page)
+    |--------------------------------------------------------------------------
+    |
+    | Selar products drawn by Selar's embed widget on /selar-widgets, a test
+    | page that only exists locally (routes/web.php). Each variant draws one
+    | card: its product, layout and button. Locally the script is the one the
+    | Selar dashboard's snippet gives out (selar.test, which serves the frontend).
+    |
+    */
+
+    'selar_embed' => [
+        'script' => env('SELAR_EMBED_SCRIPT', env('APP_ENV') === 'local'
+            ? 'https://selar.test/embed/v1/embed.js'
+            : 'https://selar.co/embed/v1/embed.js'),
+
+        'variants' => [
+            ['group' => 'Ticket', 'label' => 'Go to checkout', 'product' => '945354', 'layout' => 'full', 'action' => 'checkout'],
+            ['group' => 'Ticket', 'label' => 'Add to cart', 'product' => '945354', 'layout' => 'full', 'action' => 'cart'],
+            ['group' => 'Ticket', 'label' => 'Buy button only', 'product' => '945354', 'layout' => 'basic', 'action' => 'checkout'],
+            ['group' => 'Physical (variants)', 'label' => 'Go to checkout', 'product' => 'u1lk', 'layout' => 'full', 'action' => 'checkout'],
+            ['group' => 'Physical (variants)', 'label' => 'Add to cart', 'product' => 'u1lk', 'layout' => 'full', 'action' => 'cart'],
+            ['group' => 'Booking', 'label' => 'Go to checkout', 'product' => '213c8y6316', 'layout' => 'full', 'action' => 'checkout'],
+            ['group' => 'Booking', 'label' => 'Add to cart', 'product' => '213c8y6316', 'layout' => 'classic', 'action' => 'cart'],
+            ['group' => 'Booking', 'label' => 'Buy button only', 'product' => '213c8y6316', 'layout' => 'basic', 'action' => 'checkout'],
+            ['group' => 'Subscription', 'label' => '2 plans: Go to checkout', 'product' => '2woz', 'layout' => 'full', 'action' => 'checkout'],
+            ['group' => 'Subscription', 'label' => '2 plans: Add to cart', 'product' => '2woz', 'layout' => 'classic', 'action' => 'cart'],
+            ['group' => 'Subscription', 'label' => '1 plan, 23 payments: Buy button only', 'product' => '7948w7', 'layout' => 'basic', 'action' => 'cart'],
+            ['group' => 'Flexible plan', 'label' => '1 plan, min $1,000: Add to cart', 'product' => '44xl', 'layout' => 'full', 'action' => 'cart'],
+            ['group' => 'Flexible plan', 'label' => '3 plans: Go to checkout', 'product' => 'n1m8', 'layout' => 'classic', 'action' => 'checkout'],
+            ['group' => 'Community', 'label' => '3 tiers, trial on Monthly: Add to cart', 'product' => 'e33x85j7nk', 'layout' => 'classic', 'action' => 'cart'],
+            ['group' => 'Community', 'label' => '3 tiers: Full card, goes to checkout', 'product' => 'e33x85j7nk', 'layout' => 'full', 'action' => 'cart'],
+            ['group' => 'Community', 'label' => '1 tier: Add to cart', 'product' => '3j5y938631', 'layout' => 'full', 'action' => 'cart'],
+        ],
+    ],
+
 ];
