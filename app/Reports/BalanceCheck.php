@@ -32,20 +32,27 @@ final class BalanceCheck
 
     /**
      * The provider's balance and withdrawals, asked for at most once a minute so the dashboard doesn't hammer it.
+     * They are cached as plain values, since the cache is set to never rebuild objects it reads back.
      *
      * @return array{balance: AccountBalance, payouts: list<Payout>, fetched_at: int}
      */
     public static function fromProvider(string $currency = 'NGN'): array
     {
-        return Cache::remember(self::cacheKey($currency), self::CacheSeconds, function () use ($currency): array {
+        $cached = Cache::remember(self::cacheKey($currency), self::CacheSeconds, function () use ($currency): array {
             $provider = app(PaymentManager::class)->driver();
 
             return [
-                'balance' => $provider->balance($currency),
-                'payouts' => $provider->payouts(),
+                'balance' => $provider->balance($currency)->toArray(),
+                'payouts' => array_map(fn (Payout $payout): array => $payout->toArray(), $provider->payouts()),
                 'fetched_at' => now()->getTimestamp(),
             ];
         });
+
+        return [
+            'balance' => AccountBalance::fromArray($cached['balance']),
+            'payouts' => array_map(Payout::fromArray(...), $cached['payouts']),
+            'fetched_at' => $cached['fetched_at'],
+        ];
     }
 
     /**
@@ -113,6 +120,6 @@ final class BalanceCheck
 
     private static function cacheKey(string $currency): string
     {
-        return 'balance-check:'.strtolower($currency);
+        return 'balance-check:v2:'.strtolower($currency);
     }
 }

@@ -16,6 +16,7 @@ use App\Payments\PaymentManager;
 use App\Reports\BalanceCheck;
 use App\Support\Money;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Livewire\Livewire;
@@ -138,6 +139,24 @@ test('the money panel shows Bachs’s figures and whether they add up', function
         ->assertSeeText(['₦10,000', '₦150 more paid by buyers on top of the price', '₦4,800', '₦5,150 can be withdrawn', 'It all adds up']);
     Livewire::test(WithdrawalsTable::class)
         ->assertSeeText(['WD-1', '₦4,850', 'In the bank']);
+});
+
+test('the money panel reads Bachs’s figures back from a cache that won’t rebuild objects', function () {
+    config()->set('cache.stores.array.serialize', true);
+    config()->set('cache.serializable_classes', false);
+    Cache::purge('array');
+
+    fakeBachsMoney(['available_balance' => '5150.00', 'pending_balance' => '0.00'], [
+        ['id' => 'pay_1', 'status' => 'completed', 'amount' => '4800.00', 'currency' => 'NGN', 'fee' => '50.00', 'total_debited' => '4850.00', 'reference' => 'WD-1', 'created_at' => '2026-12-01T10:00:00Z'],
+    ]);
+
+    $this->actingAs(User::factory()->withPermissions(AdminPermission::ViewBalance)->create());
+
+    Livewire::test(WithdrawalsTable::class)->assertSeeText(['WD-1', '₦4,850']);
+    Livewire::test(WithdrawalsTable::class)->assertSeeText(['WD-1', '₦4,850', '1 Dec 2026, 11:00 AM']);
+    Livewire::test(BalanceOverview::class)->assertSeeText('₦5,150 can be withdrawn');
+
+    Http::assertSentCount(2);
 });
 
 test('the money panel still shows what the site knows when Bachs can’t be reached', function () {
