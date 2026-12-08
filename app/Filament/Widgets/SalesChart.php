@@ -42,6 +42,10 @@ class SalesChart extends ChartWidget
                 'backgroundColor' => 'rgba(255, 176, 0, .35)',
                 'borderColor' => '#FFB000',
                 'fill' => true,
+                'cubicInterpolationMode' => 'monotone',
+                'pointRadius' => 0,
+                'pointHoverRadius' => 5,
+                'pointHitRadius' => 12,
             ]],
             'labels' => $days->map(fn (string $day): string => CarbonImmutable::parse($day)->format('j M'))->all(),
         ];
