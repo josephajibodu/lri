@@ -39,6 +39,11 @@ Route::get('/go/{trackedLink:slug}', TrackedLinkController::class)
     ->missing(fn () => redirect()->route('disco-run'))
     ->name('tracked-links.show');
 
+// Selar's embed widgets drawn on this site, for testing them (config lri.selar_embed). Local only: never on the live site.
+if (app()->environment('local')) {
+    Route::view('/selar-widgets', 'selar-widgets')->name('selar-widgets');
+}
+
 Route::get('/robots.txt', [SeoController::class, 'robots'])->name('robots');
 Route::get('/sitemap.xml', [SeoController::class, 'sitemap'])->name('sitemap');
 Route::get('/site.webmanifest', [SeoController::class, 'manifest'])->name('manifest');
