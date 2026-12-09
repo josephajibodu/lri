@@ -1,7 +1,11 @@
 @props(['eventName', 'details' => [], 'ticket' => null, 'message' => null, 'label' => 'Admit one', 'accent' => '#FFB000', 'gradient' => null])
 @php
 $fields = collect($details)->merge($ticket ? ['Name' => App\Support\PersonName::forEmail($ticket->holder_name)] : [])->filter();
-$qrCode = $ticket ? App\Support\TicketQrCode::png($ticket) : null;
+$qrCodeSrc = match (true) {
+    $ticket === null => null,
+    $message !== null => route('tickets.qr-code', $ticket->claim_token),
+    default => 'data:image/png;base64,'.base64_encode(App\Support\TicketQrCode::png($ticket)),
+};
 @endphp
 <table class="pass" width="100%" cellpadding="0" cellspacing="0" role="presentation" bgcolor="#FFFFFF">
 <tr>
@@ -44,7 +48,7 @@ $qrCode = $ticket ? App\Support\TicketQrCode::png($ticket) : null;
 </tr>
 <tr>
 <td class="pass-stub" align="center">
-<img src="{{ $message ? $message->embedData($qrCode, 'ticket-'.$ticket->code.'.png', 'image/png') : 'data:image/png;base64,'.base64_encode($qrCode) }}" width="220" height="220" alt="QR code for ticket {{ $ticket->code }}" class="pass-qr">
+<img src="{{ $qrCodeSrc }}" width="220" height="220" alt="QR code for ticket {{ $ticket->code }}" class="pass-qr">
 <p class="pass-code">{{ $ticket->code }}</p>
 <p class="pass-hint">Show this at the desk to collect your headset.<br>If it won’t scan, they can type the code.</p>
 </td>

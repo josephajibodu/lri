@@ -9,7 +9,9 @@ use App\Exceptions\TicketNotUsable;
 use App\Http\Requests\NameTicketRequest;
 use App\Models\Order;
 use App\Models\Ticket;
+use App\Support\TicketQrCode;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
@@ -33,6 +35,21 @@ class TicketController extends Controller
             'event' => $ticket->ticketType->eventDetails(),
             'when' => $ticket->ticketType->eventWhen(),
             'discoRun' => config('lri.disco_run'),
+        ]);
+    }
+
+    /**
+     * The ticket's QR code as a picture, for the ticket emails to link to. Mail apps show a linked picture where it
+     * sits; a picture packed inside the email often shows up only as an attachment. The private link keeps strangers
+     * out, and since reissuing a ticket changes its link, the picture at a link never changes and can be kept a year.
+     */
+    public function qrCode(Ticket $ticket): Response
+    {
+        abort_unless($ticket->order->status === OrderStatus::Paid, 404);
+
+        return response(TicketQrCode::png($ticket), 200, [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
         ]);
     }
 
