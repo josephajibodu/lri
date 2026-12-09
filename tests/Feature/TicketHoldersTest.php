@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\OrderStatus;
 use App\Mail\TicketMail;
 use App\Mail\TicketsMail;
 use App\Models\Order;
@@ -324,17 +325,35 @@ test('the buyer’s tickets email carries the QR code of their own ticket', func
         ->assertDontSeeInHtml('alt="QR code for ticket '.$this->friendsTicket->code.'"', false);
 });
 
-test('a sent ticket email attaches a QR code image that scans back to the desk link', function () {
+test('a sent ticket email shows its QR code as a linked picture, not an attachment', function () {
     $this->friendsTicket->update(['holder_name' => 'Tunde Okafor', 'holder_email' => 'tunde@example.com']);
 
     $mailer = (new MailManager(app()))->mailer('array');
     $mailer->to('tunde@example.com')->send(new TicketMail($this->friendsTicket->fresh()));
 
     $email = $mailer->getSymfonyTransport()->messages()->last()->getOriginalMessage();
-    $qr = collect($email->getAttachments())->first(fn ($part): bool => $part->getFilename() === 'ticket-'.$this->friendsTicket->code.'.png');
 
-    expect($qr)->not->toBeNull()
-        ->and((new QRCode)->readFromBlob($qr->getBody())->data)->toBe($this->friendsTicket->deskUrl())
-        ->and($email->getHtmlBody())->toContain('cid:')
+    expect($email->getAttachments())->toBeEmpty()
+        ->and($email->getHtmlBody())->toContain('src="'.route('tickets.qr-code', $this->friendsTicket->claim_token).'"')
+        ->not->toContain('cid:')
         ->not->toContain('data:image/png');
+});
+
+test('a ticket’s QR code picture scans back to the desk link', function () {
+    $response = $this->get(route('tickets.qr-code', $this->friendsTicket->claim_token))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'image/png');
+
+    expect((new QRCode)->readFromBlob($response->getContent())->data)->toBe($this->friendsTicket->deskUrl());
+});
+
+test('there is no QR code picture for an unpaid order or an old link', function () {
+    $oldToken = $this->friendsTicket->claim_token;
+    $this->friendsTicket->forceFill(['claim_token' => Ticket::newClaimToken()])->save();
+
+    $this->get(route('tickets.qr-code', $oldToken))->assertNotFound();
+
+    $this->order->update(['status' => OrderStatus::Pending]);
+
+    $this->get(route('tickets.qr-code', $this->friendsTicket->claim_token))->assertNotFound();
 });

@@ -104,6 +104,7 @@ Route::scopeBindings()->middleware('throttle:ticket-changes')->prefix('/receipts
 });
 
 Route::get('/tickets/{ticket:claim_token}', [TicketController::class, 'show'])->name('tickets.show');
+Route::get('/tickets/{ticket:claim_token}/qr.png', [TicketController::class, 'qrCode'])->name('tickets.qr-code');
 Route::post('/tickets/{ticket:claim_token}', [TicketController::class, 'claim'])
     ->middleware('throttle:ticket-claims')
     ->name('tickets.claim');
