@@ -18,6 +18,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
     case ManageTicketTypes = 'manage ticket types';
     case ManageCoupons = 'manage coupons';
     case SendReminders = 'send reminders';
+    case SendEventEmails = 'send event emails';
     case ManageLinks = 'manage links';
     case ManagePaymentMethods = 'manage payment methods';
     case ManageBirthdays = 'manage birthdays';
@@ -37,6 +38,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
             self::ManageTicketTypes => 'Ticket types',
             self::ManageCoupons => 'Coupons',
             self::SendReminders => 'Abandoned orders',
+            self::SendEventEmails => 'Event emails',
             self::ManageLinks => 'Tracked links',
             self::ManagePaymentMethods => 'Ways to pay',
             self::ManageBirthdays => 'Birthdays',
@@ -58,6 +60,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
             self::ManageTicketTypes => 'Prices, ticket limits and when sales open.',
             self::ManageCoupons => 'Create coupons, see how much they’ve been used, and disable them.',
             self::SendReminders => 'See who left without paying, with their details, and email them a reminder to come back and finish.',
+            self::SendEventEmails => 'Preview and send event emails, such as the final info before the run, to everyone with a ticket.',
             self::ManageLinks => 'Make a short link and QR code for each place the tickets are shared, and see how many taps each gets.',
             self::ManagePaymentMethods => 'Switch ways to pay on or off and choose the featured ones.',
             self::ManageBirthdays => 'Birthdays members have shared.',
