@@ -7,6 +7,8 @@ use App\Enums\OrderStatus;
 use App\Enums\StaffRole;
 use App\Mail\AbandonedOrderMail;
 use App\Mail\AdminInvitationMail;
+use App\Mail\Broadcasts\Broadcast;
+use App\Mail\Broadcasts\Broadcasts;
 use App\Mail\TicketMail;
 use App\Mail\TicketsMail;
 use App\Models\AdminInvitation;
@@ -97,7 +99,7 @@ class MailPreviewController extends Controller
     }
 
     /**
-     * The emails to preview, keyed by the name used in the link.
+     * The emails to preview, keyed by the name used in the link. Every event email is added on its own.
      *
      * @return Collection<string, array{name: string, description: string, mail: callable(): Mailable}>
      */
@@ -143,7 +145,13 @@ class MailPreviewController extends Controller
                     declineUrl: route('mail-previews.invitation-page', 'decline'),
                 ),
             ],
-        ]);
+        ])->merge(Broadcasts::all()->mapWithKeys(fn (Broadcast $broadcast): array => [
+            $broadcast->key() => [
+                'name' => $broadcast->name(),
+                'description' => 'Sent by an organiser from Marketing > Event emails. '.$broadcast->description(),
+                'mail' => fn (): Mailable => $broadcast->mailFor($broadcast->sampleRecipient()),
+            ],
+        ]));
     }
 
     /**

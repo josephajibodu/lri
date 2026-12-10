@@ -1,5 +1,8 @@
 <?php
 
+use App\Mail\Broadcasts\SilentDiscoInfo;
+use App\Mail\Broadcasts\SilentDiscoTickets;
+
 return [
 
     /*
@@ -170,6 +173,23 @@ return [
             ['tone' => 'green'],
             ['tone' => 'sky'],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Event Emails
+    |--------------------------------------------------------------------------
+    |
+    | Emails organisers send to a whole group at once, from Marketing > Event
+    | emails. Each is a class implementing App\Mail\Broadcasts\Broadcast.
+    | List a new one here and deploy, and it shows up there and in the mail
+    | previews. Each address gets each email once.
+    |
+    */
+
+    'broadcasts' => [
+        SilentDiscoInfo::class,
+        SilentDiscoTickets::class,
     ],
 
     /*
