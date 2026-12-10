@@ -4,6 +4,7 @@ use App\Enums\AdminPermission;
 use App\Enums\OrderStatus;
 use App\Filament\Pages\EventEmails;
 use App\Mail\SilentDiscoInfoMail;
+use App\Mail\SilentDiscoTicketsMail;
 use App\Models\BroadcastSend;
 use App\Models\Order;
 use App\Models\Ticket;
@@ -128,4 +129,52 @@ test('the preview shows the email for a made-up ticket holder', function () {
     eventEmailsPage()
         ->mountTableAction('preview', 'silent-disco-info')
         ->assertMountedActionModalSee(['Friday’s Silent Disco Run: where to be, what to wear, and the route', '7K3Q-9PXM']);
+});
+
+test('the tickets email can be sent to every ticket holder from the same page', function () {
+    orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com'], null]);
+
+    eventEmailsPage()->callTableAction('send', 'silent-disco-tickets')->assertNotified('On its way to 1 person');
+
+    Mail::assertQueued(SilentDiscoTicketsMail::class, fn (SilentDiscoTicketsMail $mail): bool => $mail->hasTo('ada@example.com') && $mail->tickets->count() === 2);
+    expect(BroadcastSend::query()->where('broadcast', 'silent-disco-tickets')->count())->toBe(1);
+});
+
+test('the tickets email gives a single holder their QR code and how to check in, without the friends guide', function () {
+    $order = orderWithTickets('tunde@example.com', [['Tunde Okafor', 'tunde@example.com']]);
+    $ticket = $order->tickets->first();
+
+    $html = (new SilentDiscoTicketsMail('Tunde Okafor', $order->tickets))->render();
+
+    expect($html)
+        ->toContain('Today’s the day, Tunde.')
+        ->toContain('QR code for ticket '.$ticket->code)
+        ->toContain('How check-in works')
+        ->toContain('just give them your ticket code')
+        ->toContain(e($ticket->claimUrl()))
+        ->not->toContain('Got tickets for friends?');
+});
+
+test('the tickets email shows a buyer with several tickets every code and how to get each one to a friend', function () {
+    $order = orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com'], ['Tunde Okafor', 'tunde@example.com'], null]);
+
+    $html = (new SilentDiscoTicketsMail('Ada Bello', $order->tickets))->render();
+
+    expect($html)
+        ->toContain('QR code for ticket '.$order->tickets[0]->code)
+        ->toContain($order->tickets[1]->code)
+        ->toContain($order->tickets[2]->code)
+        ->toContain('Got tickets for friends?')
+        ->toContain('Type details')
+        ->toContain('Send link')
+        ->toContain('They can check in with the code alone')
+        ->toContain('The ticket with no name yet can still be filled in at the desk')
+        ->toContain(e($order->receiptUrl()));
+});
+
+test('the tickets email is in the mail previews', function () {
+    $this->get('/mail-previews/silent-disco-tickets/render')
+        ->assertOk()
+        ->assertSeeText('Today’s the day, Ada.')
+        ->assertSeeText('H4TW-2NRC');
 });
