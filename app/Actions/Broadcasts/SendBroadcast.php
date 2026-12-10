@@ -53,6 +53,28 @@ class SendBroadcast
     }
 
     /**
+     * Queue the real email for one of its recipients, even if they've had it already, such as to resend a lost copy
+     * or to check a fix in a real inbox. It's marked as sent to them, so a later send to everyone skips them. Returns
+     * false when the address isn't one of the email's recipients.
+     */
+    public function sendToOne(Broadcast $broadcast, string $email): bool
+    {
+        $recipient = $broadcast->recipients()->first(fn (BroadcastRecipient $recipient): bool => $recipient->key() === mb_strtolower($email));
+
+        if ($recipient === null) {
+            return false;
+        }
+
+        BroadcastSend::query()->firstOrCreate(['broadcast' => $broadcast->key(), 'email' => $recipient->key()], ['sent_by' => auth()->id()]);
+
+        Mail::to($recipient->email, $recipient->name)->queue($broadcast->mailFor($recipient));
+
+        AdminActivity::record("Sent the event email “{$broadcast->name()}” to {$recipient->email}");
+
+        return true;
+    }
+
+    /**
      * Send a test copy to one address, filled in for a made-up recipient so no real person's ticket link leaves in
      * it. It's sent straight away rather than queued, and isn't recorded, so that address still gets the real one.
      */
