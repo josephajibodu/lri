@@ -5,6 +5,8 @@ use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketType;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Symfony\Component\Mailer\SentMessage;
 
 uses(RefreshDatabase::class);
 
@@ -103,20 +105,17 @@ test('the tickets email falls back to the ticket name and club colours when the 
         ->assertDontSeeInText('Where:');
 });
 
-test('each copy of an email ends with a different hidden code, so Gmail does not fold the ending away', function () {
+test('each email sent carries its own reference, so Gmail keeps repeat copies in separate conversations', function () {
+    config()->set('mail.default', 'array');
     $order = Order::factory()->paid()->for(TicketType::factory()->state(['event' => 'disco-run']))->create(['quantity' => 1]);
     Ticket::factory()->for($order)->create(['ticket_type_id' => $order->ticket_type_id]);
 
-    $markerIn = function (string $html): ?string {
-        preg_match('/class="unfold-marker"[^>]*>([^<]+)</', $html, $match);
+    Mail::to('ada@example.com')->send(new TicketsMail($order->load('tickets')));
+    Mail::to('ada@example.com')->send(new TicketsMail($order->load('tickets')));
 
-        return $match[1] ?? null;
-    };
+    $references = app('mailer')->getSymfonyTransport()->messages()
+        ->map(fn (SentMessage $sent): ?string => $sent->getOriginalMessage()->getHeaders()->get('X-Entity-Ref-ID')?->getBodyAsString());
 
-    $first = $markerIn((new TicketsMail($order->load('tickets')))->render());
-    $second = $markerIn((new TicketsMail($order->load('tickets')))->render());
-
-    expect($first)->not->toBeNull()
-        ->and($second)->not->toBeNull()
-        ->and($first)->not->toBe($second);
+    expect($references)->toHaveCount(2)
+        ->and($references->filter()->unique())->toHaveCount(2);
 });

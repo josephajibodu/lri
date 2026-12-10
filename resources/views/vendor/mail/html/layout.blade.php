@@ -93,6 +93,5 @@ text-decoration: none !important;
 </td>
 </tr>
 </table>
-<x-mail::unfold-marker />
 </body>
 </html>
