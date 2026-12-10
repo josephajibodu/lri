@@ -178,3 +178,32 @@ test('the tickets email is in the mail previews', function () {
         ->assertSeeText('Today’s the day, Ada.')
         ->assertSeeText('H4TW-2NRC');
 });
+
+test('an organiser can send the real email again to one person who already had it, and only to them', function () {
+    orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com']]);
+    orderWithTickets('kemi@example.com', [['Kemi Ade', 'kemi@example.com']]);
+    eventEmailsPage()->callTableAction('send', 'silent-disco-info');
+    Mail::fake();
+
+    eventEmailsPage()
+        ->callTableAction('sendToOne', 'silent-disco-info', data: ['email' => 'ada@example.com'])
+        ->assertHasNoTableActionErrors()
+        ->assertNotified('On its way to ada@example.com');
+
+    Mail::assertQueued(SilentDiscoInfoMail::class, 1);
+    Mail::assertQueued(SilentDiscoInfoMail::class, fn (SilentDiscoInfoMail $mail): bool => $mail->hasTo('ada@example.com') && $mail->tickets->count() === 1);
+    expect(BroadcastSend::query()->where('broadcast', 'silent-disco-info')->count())->toBe(2);
+    $this->assertDatabaseHas('activity_log', ['causer_id' => $this->organiser->id, 'description' => 'Sent the event email “Silent Disco Run: final info” to ada@example.com']);
+});
+
+test('sending to one person who hadn’t had it yet counts them as sent, and refuses anyone not on the list', function () {
+    orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com']]);
+    orderWithTickets('refunded@example.com', [['Refunded Person', 'refunded@example.com']], OrderStatus::Refunded);
+
+    eventEmailsPage()->callTableAction('sendToOne', 'silent-disco-info', data: ['email' => 'ada@example.com']);
+    expect(BroadcastSend::query()->where('broadcast', 'silent-disco-info')->pluck('email')->all())->toBe(['ada@example.com']);
+
+    eventEmailsPage()->callTableAction('sendToOne', 'silent-disco-info', data: ['email' => 'refunded@example.com']);
+
+    Mail::assertQueued(SilentDiscoInfoMail::class, 1);
+});

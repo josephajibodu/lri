@@ -102,3 +102,21 @@ test('the tickets email falls back to the ticket name and club colours when the 
         ->assertDontSeeInText('When:')
         ->assertDontSeeInText('Where:');
 });
+
+test('each copy of an email ends with a different hidden code, so Gmail does not fold the ending away', function () {
+    $order = Order::factory()->paid()->for(TicketType::factory()->state(['event' => 'disco-run']))->create(['quantity' => 1]);
+    Ticket::factory()->for($order)->create(['ticket_type_id' => $order->ticket_type_id]);
+
+    $markerIn = function (string $html): ?string {
+        preg_match('/class="unfold-marker"[^>]*>([^<]+)</', $html, $match);
+
+        return $match[1] ?? null;
+    };
+
+    $first = $markerIn((new TicketsMail($order->load('tickets')))->render());
+    $second = $markerIn((new TicketsMail($order->load('tickets')))->render());
+
+    expect($first)->not->toBeNull()
+        ->and($second)->not->toBeNull()
+        ->and($first)->not->toBe($second);
+});

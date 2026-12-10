@@ -5,11 +5,13 @@ namespace App\Filament\Pages;
 use App\Actions\Broadcasts\SendBroadcast;
 use App\Enums\AdminPermission;
 use App\Mail\Broadcasts\Broadcast;
+use App\Mail\Broadcasts\BroadcastRecipient;
 use App\Mail\Broadcasts\Broadcasts;
 use App\Models\BroadcastSend;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -29,7 +31,7 @@ use UnitEnum;
 /**
  * Emails sent to a whole group at once, such as the final info before the run. Each one is a class listed in
  * config('lri.broadcasts'), so adding one needs no change here. Organisers can preview it, send themselves a test,
- * and send it to everyone who hasn't had it yet.
+ * and send it to everyone who hasn't had it yet, or again to one person.
  */
 class EventEmails extends Page implements HasTable
 {
@@ -50,7 +52,7 @@ class EventEmails extends Page implements HasTable
 
     public function getSubheading(): string
     {
-        return 'Each person gets each email once. Pressing send again later only reaches people who got a ticket since.';
+        return 'Each person gets each email once. Pressing send again later only reaches people who got a ticket since. To resend it to someone, use Send to one person.';
     }
 
     public function content(Schema $schema): Schema
@@ -129,6 +131,37 @@ class EventEmails extends Page implements HasTable
                             $sendBroadcast->sendTest($this->broadcast($record), $data['email']);
 
                             Notification::make()->title("Test sent to {$data['email']}")->success()->send();
+                        }),
+                    Action::make('sendToOne')
+                        ->label('Send to one person')
+                        ->icon(Heroicon::OutlinedUser)
+                        ->modalHeading(fn (array $record): string => "Send “{$record['name']}” to one person")
+                        ->modalDescription('They get their real email, with their own tickets, even if they’ve had it already.')
+                        ->schema([
+                            Select::make('email')
+                                ->label('Person')
+                                ->searchable()
+                                ->required()
+                                ->options(function (array $record, SendBroadcast $sendBroadcast): array {
+                                    $broadcast = $this->broadcast($record);
+                                    $waiting = $sendBroadcast->waiting($broadcast)->map(fn (BroadcastRecipient $recipient): string => $recipient->key())->flip();
+
+                                    return $broadcast->recipients()
+                                        ->mapWithKeys(fn (BroadcastRecipient $recipient): array => [
+                                            $recipient->key() => trim(($recipient->name ?? '').' · '.$recipient->email, ' ·').($waiting->has($recipient->key()) ? '' : ' (already sent)'),
+                                        ])
+                                        ->all();
+                                }),
+                        ])
+                        ->modalSubmitActionLabel('Send')
+                        ->action(function (array $record, array $data, SendBroadcast $sendBroadcast): void {
+                            if (! $sendBroadcast->sendToOne($this->broadcast($record), $data['email'])) {
+                                Notification::make()->title('That person isn’t on this email’s list')->danger()->send();
+
+                                return;
+                            }
+
+                            Notification::make()->title("On its way to {$data['email']}")->success()->send();
                         }),
                     Action::make('send')
                         ->label(fn (array $record): string => 'Send to '.$record['waiting'].' '.Str::plural('person', $record['waiting']))
