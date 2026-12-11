@@ -481,9 +481,8 @@ test('a coupon limited to certain tickets records which ones', function () {
 test('handing over a headset is recorded under the desk staff member, with the time in Lagos', function () {
     Mail::fake();
     config()->set('lri.headset_desk.open', true);
-    config()->set('lri.headset_desk.check_in_open', true);
     $this->travelTo('2026-11-06 10:00:00');
-    $order = Order::factory()->paid()->create();
+    $order = Order::factory()->paid()->create(['ticket_type_id' => TicketType::factory()->checkInOpen()]);
     $ticket = Ticket::factory()->for($order)->create(['ticket_type_id' => $order->ticket_type_id, 'holder_name' => 'Ada Bello', 'holder_email' => 'ada@example.com']);
     $staff = User::factory()->deskStaff()->create(['name' => 'Bisi Desk']);
     $this->actingAs($staff);
@@ -498,9 +497,8 @@ test('handing over a headset is recorded under the desk staff member, with the t
 
 test('letting someone in at the gate is recorded under the staff member who scanned them, with the time in Lagos', function () {
     config()->set('lri.headset_desk.open', true);
-    config()->set('lri.headset_desk.check_in_open', true);
     $this->travelTo('2026-12-11 17:30:00');
-    $order = Order::factory()->paid()->create();
+    $order = Order::factory()->paid()->create(['ticket_type_id' => TicketType::factory()->checkInOpen()]);
     $ticket = Ticket::factory()->for($order)->named()->create(['ticket_type_id' => $order->ticket_type_id]);
     $this->actingAs(User::factory()->deskStaff()->create(['name' => 'Bisi Gate']));
 

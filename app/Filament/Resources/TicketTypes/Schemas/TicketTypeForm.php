@@ -82,6 +82,12 @@ class TicketTypeForm
                         DateTimePicker::make('sales_end_at')->label('Sales close')->timezone('Africa/Lagos'),
                     ])
                     ->columns(2),
+                Section::make('Check-in')
+                    ->description('Switch this on at the event to start checking people in. Until then, the scanner only practises and the headset desk is read-only for this ticket.')
+                    ->aside()
+                    ->schema([
+                        Toggle::make('check_in_open')->label('Check-in open')->default(false),
+                    ]),
             ]);
     }
 }

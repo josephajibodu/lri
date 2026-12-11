@@ -8,6 +8,7 @@ use App\Filament\Pages\HeadsetDesk;
 use App\Mail\TicketMail;
 use App\Models\Order;
 use App\Models\Ticket;
+use App\Models\TicketType;
 use App\Models\User;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -20,10 +21,9 @@ uses(RefreshDatabase::class);
 beforeEach(function () {
     Mail::fake();
     config()->set('lri.headset_desk.open', true);
-    config()->set('lri.headset_desk.check_in_open', true);
 
     $this->staff = User::factory()->deskStaff()->create(['name' => 'Bisi Desk']);
-    $this->order = Order::factory()->paid()->create(['buyer_name' => 'Ada Bello', 'buyer_email' => 'ada@example.com', 'quantity' => 2]);
+    $this->order = Order::factory()->paid()->create(['buyer_name' => 'Ada Bello', 'buyer_email' => 'ada@example.com', 'quantity' => 2, 'ticket_type_id' => TicketType::factory()->checkInOpen()]);
     $this->named = Ticket::factory()->for($this->order)
         ->create(['ticket_type_id' => $this->order->ticket_type_id, 'holder_name' => 'Ada Bello', 'holder_email' => 'ada@example.com']);
     $this->blank = Ticket::factory()->for($this->order)->create(['ticket_type_id' => $this->order->ticket_type_id]);
@@ -102,9 +102,9 @@ test('the roles screen warns that ticking the desk does nothing until it’s ope
     expect(AdminPermission::UseHeadsetDesk->getDescription())->toContain('Hidden for now');
 });
 
-test('until check-in opens, the desk shows tickets but offers nothing to do with them', function () {
+test('until check-in is switched on for the ticket type, the desk shows tickets but offers nothing to do with them', function () {
     config()->set('lri.headset_desk.open', false);
-    config()->set('lri.headset_desk.check_in_open', false);
+    $this->order->ticketType->update(['check_in_open' => false]);
 
     desk(User::factory()->superAdmin()->create())
         ->assertSeeText('Read-only until check-in opens')
@@ -114,13 +114,13 @@ test('until check-in opens, the desk shows tickets but offers nothing to do with
         ->assertActionHidden(TestAction::make('changeName')->table($this->named))
         ->assertActionHidden(TestAction::make('saveAndGiveHeadset')->table($this->blank));
 
-    config()->set('lri.headset_desk.check_in_open', true);
+    $this->order->ticketType->update(['check_in_open' => true]);
 
     desk()->assertDontSeeText('Read-only until check-in opens');
 });
 
-test('until check-in opens, a headset can’t be handed out or a name changed, even by sending the request straight to the desk', function () {
-    config()->set('lri.headset_desk.check_in_open', false);
+test('until check-in is switched on for the ticket type, a headset can’t be handed out or a name changed, even by sending the request straight to the desk', function () {
+    $this->order->ticketType->update(['check_in_open' => false]);
 
     desk()
         ->mountAction(TestAction::make('giveHeadset')->table($this->named))
@@ -172,7 +172,7 @@ test('a scan opens the desk on that ticket', function () {
 
 test('the desk shows each ticket as ready, already given, or needing a name with how many on its order are unnamed', function () {
     $this->named->update(['checked_in_at' => now(), 'checked_in_by' => $this->staff->id]);
-    $ready = Ticket::factory()->named()->create();
+    $ready = Ticket::factory()->named()->create(['ticket_type_id' => TicketType::factory()->checkInOpen()]);
 
     desk()
         ->assertSeeText('Paid, ready')

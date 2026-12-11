@@ -116,6 +116,15 @@ class Ticket extends Model
     }
 
     /**
+     * Whether check-in has been switched on for this ticket's type. Until then it can be scanned and looked up, but
+     * nobody can be let in or given a headset on it.
+     */
+    public function isCheckInOpen(): bool
+    {
+        return (bool) $this->ticketType?->check_in_open;
+    }
+
+    /**
      * The staff member who handed over this ticket's headset.
      *
      * @return BelongsTo<User, $this>

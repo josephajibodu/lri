@@ -8,6 +8,7 @@ use App\Enums\TicketScanResult;
 use App\Filament\Pages\HeadsetDesk;
 use App\Http\Requests\ScanTicketRequest;
 use App\Models\Ticket;
+use App\Models\TicketType;
 use App\Support\SiteAsset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,7 @@ class CheckInController extends Controller
     public function show(): View
     {
         return view('check-in.show', [
-            'checkInOpen' => HeadsetDesk::isCheckInOpen(),
+            'checkInOpen' => TicketType::isCheckInOpenForAny(),
             'counts' => $this->counts(),
         ]);
     }
@@ -37,7 +38,7 @@ class CheckInController extends Controller
         $ticket = Ticket::findByCode($request->validated('code'));
 
         $result = $ticket
-            ? $letTicketIn->handle($ticket, $request->user(), recordEntry: HeadsetDesk::isCheckInOpen())
+            ? $letTicketIn->handle($ticket, $request->user(), recordEntry: $ticket->isCheckInOpen())
             : TicketScanResult::NotFound;
 
         $ticket?->refresh()->load('admittedBy');
