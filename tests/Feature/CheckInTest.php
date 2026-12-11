@@ -323,7 +323,7 @@ test('the dashboard, orders and headset desk link to the scanner for people who 
 
     Livewire::test(Dashboard::class)->assertActionVisible('checkInScanner')->assertActionHasUrl('checkInScanner', route('check-in'));
     Livewire::test(ListOrders::class)->assertActionVisible('checkInScanner');
-    Livewire::test(HeadsetDesk::class)->assertActionVisible('checkInScanner');
+    Livewire::test(HeadsetDesk::class)->assertActionVisible('checkInScanner')->assertActionShouldOpenUrlInNewTab('checkInScanner');
 
     $this->actingAs(User::factory()->withPermissions(AdminPermission::ViewDashboard, AdminPermission::ManageOrders)->create());
 

@@ -86,6 +86,7 @@ class HeadsetDesk extends Page implements HasTable
 
     /**
      * A button to the check-in scanner, for anyone who can use the desk. The dashboard and the orders list have it too.
+     * It opens in a new tab, so the page it was opened from stays where it was.
      */
     public static function checkInScannerAction(): Action
     {
@@ -93,7 +94,7 @@ class HeadsetDesk extends Page implements HasTable
             ->label('Check-in scanner')
             ->icon(Heroicon::OutlinedQrCode)
             ->color('gray')
-            ->url(fn (): string => route('check-in'))
+            ->url(fn (): string => route('check-in'), shouldOpenInNewTab: true)
             ->visible(fn (): bool => static::canAccess());
     }
 
