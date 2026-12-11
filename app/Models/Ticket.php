@@ -26,6 +26,8 @@ use Illuminate\Support\Str;
     'holder_email',
     'checked_in_at',
     'checked_in_by',
+    'returned_at',
+    'returned_by',
     'admitted_at',
     'admitted_by',
 ])]
@@ -83,7 +85,7 @@ class Ticket extends Model
      */
     protected function activityAttributes(): array
     {
-        return ['code', 'holder_name', 'holder_email', 'checked_in_at', 'admitted_at'];
+        return ['code', 'holder_name', 'holder_email', 'checked_in_at', 'returned_at', 'admitted_at'];
     }
 
     /**
@@ -95,6 +97,7 @@ class Ticket extends Model
     {
         return [
             'checked_in_at' => 'datetime',
+            'returned_at' => 'datetime',
             'admitted_at' => 'datetime',
             'link_shared_at' => 'datetime',
         ];
@@ -136,13 +139,13 @@ class Ticket extends Model
     }
 
     /**
-     * The staff member who let this ticket's holder in at the gate.
+     * The staff member who took this ticket's headset back.
      *
      * @return BelongsTo<User, $this>
      */
-    public function admittedBy(): BelongsTo
+    public function returnedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'admitted_by');
+        return $this->belongsTo(User::class, 'returned_by');
     }
 
     /**
@@ -183,11 +186,11 @@ class Ticket extends Model
     }
 
     /**
-     * Whether this ticket has already been scanned in at the gate, so it can't get anyone else in.
+     * Whether this ticket's headset has been handed back.
      */
-    public function isAdmitted(): bool
+    public function isReturned(): bool
     {
-        return $this->admitted_at !== null;
+        return $this->returned_at !== null;
     }
 
     /**

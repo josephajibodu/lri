@@ -128,6 +128,7 @@ class HeadsetDesk extends Page implements HasTable
         return $table
             ->query(Ticket::query()->with([
                 'checkedInBy',
+                'returnedBy',
                 'ticketType',
                 'order' => fn (Relation $query) => $query->withCount(['tickets as unnamed_tickets_count' => fn (Builder $query): Builder => $query
                     ->where(fn (Builder $query): Builder => $query->whereNull('holder_name')->orWhereNull('holder_email'))]),
@@ -168,6 +169,7 @@ class HeadsetDesk extends Page implements HasTable
                         $record->order->status === OrderStatus::Disputed => 'Payment disputed',
                         $record->order->status === OrderStatus::TestPayment => 'Test payment',
                         ! $record->isValid() => 'Not paid',
+                        $record->isReturned() => 'Headset returned',
                         $record->isCollected() => 'Headset already given',
                         ! $record->isNamed() => 'Needs a name',
                         default => 'Paid, ready',
@@ -175,9 +177,11 @@ class HeadsetDesk extends Page implements HasTable
                     ->color(fn (string $state): string => match ($state) {
                         'Not paid', 'Payment disputed', 'Test payment', 'Headset already given' => 'danger',
                         'Needs a name' => 'warning',
+                        'Headset returned' => 'gray',
                         default => 'success',
                     })
                     ->description(fn (Ticket $record): ?string => match (true) {
+                        $record->isReturned() => 'Returned '.$record->returned_at->timezone('Africa/Lagos')->format('j M, g:i A').($record->returnedBy ? ' to '.$record->returnedBy->name : ''),
                         $record->isCollected() => 'Given '.$record->checked_in_at->timezone('Africa/Lagos')->format('j M, g:i A').($record->checkedInBy ? ' by '.$record->checkedInBy->name : ''),
                         $record->isValid() && ! $record->isNamed() => 'Order has '.$record->order->unnamed_tickets_count.' unnamed '.str('ticket')->plural($record->order->unnamed_tickets_count),
                         default => null,

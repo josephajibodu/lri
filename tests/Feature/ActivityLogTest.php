@@ -496,7 +496,7 @@ test('handing over a headset is recorded under the desk staff member, with the t
         ->and($line->changeRows())->toBe([['field' => 'Checked in at', 'before' => '–', 'after' => '6 Nov 2026, 11:00 AM']]);
 });
 
-test('letting someone in at the gate is recorded under the staff member who scanned them, with the time in Lagos', function () {
+test('giving and taking back a headset on the scanner is recorded under the staff member who scanned, with the time in Lagos', function () {
     app(SiteSettings::class)->set(SiteSettings::HeadsetDeskOpen, true);
     $this->travelTo('2026-12-11 17:30:00');
     $order = Order::factory()->paid()->create(['ticket_type_id' => TicketType::factory()->checkInOpen()]);
@@ -508,7 +508,12 @@ test('letting someone in at the gate is recorded under the staff member who scan
     $line = latestLogLine();
     expect($line->description)->toBe("Changed ticket {$ticket->code}")
         ->and($line->causer_name)->toBe('Bisi Gate')
-        ->and($line->changeRows())->toBe([['field' => 'Admitted at', 'before' => '–', 'after' => '11 Dec 2026, 6:30 PM']]);
+        ->and($line->changeRows())->toBe([['field' => 'Checked in at', 'before' => '–', 'after' => '11 Dec 2026, 6:30 PM']]);
+
+    $this->travel(2)->hours();
+    $this->postJson(route('check-in.scans'), ['code' => $ticket->code, 'mode' => 'check_out'])->assertOk();
+
+    expect(latestLogLine()->changeRows())->toBe([['field' => 'Returned at', 'before' => '–', 'after' => '11 Dec 2026, 8:30 PM']]);
 });
 
 test('a line still names the person, and can be found by them, after their login is removed', function () {
