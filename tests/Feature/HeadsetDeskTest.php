@@ -2,6 +2,7 @@
 
 use App\Actions\Tickets\HandOverHeadset;
 use App\Enums\AdminPermission;
+use App\Enums\HeadsetStatus;
 use App\Enums\StaffRole;
 use App\Exceptions\TicketNotUsable;
 use App\Filament\Pages\HeadsetDesk;
@@ -305,4 +306,51 @@ test('the desk counts the headsets handed out against the paid tickets', functio
     Ticket::factory()->named()->for(Order::factory()->create(['status' => 'refunded']))->create();
 
     desk()->assertSeeText('1 of 2 headsets handed out');
+});
+
+test('a super admin can set a ticket to checked in, checked out or not given by hand, keeping times already recorded', function () {
+    $this->travelTo('2026-12-11 18:00:00');
+    $superAdmin = User::factory()->superAdmin()->create(['name' => 'Ada Super']);
+    $this->named->update(['checked_in_at' => now(), 'checked_in_by' => $this->staff->id]);
+
+    $this->travel(2)->hours();
+
+    desk($superAdmin)
+        ->assertActionVisible(TestAction::make('setHeadsetStatus')->table($this->named))
+        ->callAction(TestAction::make('setHeadsetStatus')->table($this->named), data: ['status' => HeadsetStatus::Returned->value])
+        ->assertHasNoActionErrors()
+        ->assertNotified('Ticket '.$this->named->code.' is now checked out (headset returned).');
+
+    expect($this->named->fresh())
+        ->checked_in_at->toDateTimeString()->toBe('2026-12-11 18:00:00')
+        ->checked_in_by->toBe($this->staff->id)
+        ->returned_at->toDateTimeString()->toBe('2026-12-11 20:00:00')
+        ->returned_by->toBe($superAdmin->id);
+
+    desk($superAdmin)->callAction(TestAction::make('setHeadsetStatus')->table($this->named), data: ['status' => HeadsetStatus::Given->value]);
+
+    expect($this->named->fresh())
+        ->headsetStatus()->toBe(HeadsetStatus::Given)
+        ->checked_in_by->toBe($this->staff->id)
+        ->returned_at->toBeNull();
+
+    desk($superAdmin)->callAction(TestAction::make('setHeadsetStatus')->table($this->named), data: ['status' => HeadsetStatus::NotGiven->value]);
+
+    expect($this->named->fresh())
+        ->checked_in_at->toBeNull()
+        ->checked_in_by->toBeNull();
+});
+
+test('a super admin can check out a ticket that was never checked in, which records both', function () {
+    $superAdmin = User::factory()->superAdmin()->create();
+
+    desk($superAdmin)->callAction(TestAction::make('setHeadsetStatus')->table($this->blank), data: ['status' => HeadsetStatus::Returned->value]);
+
+    expect($this->blank->fresh())
+        ->checked_in_by->toBe($superAdmin->id)
+        ->returned_by->toBe($superAdmin->id);
+});
+
+test('only a super admin can set a headset status by hand', function () {
+    desk()->assertActionHidden(TestAction::make('setHeadsetStatus')->table($this->named));
 });

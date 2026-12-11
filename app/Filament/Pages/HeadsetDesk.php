@@ -4,7 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Actions\Tickets\HandOverHeadset;
 use App\Actions\Tickets\NameTicket;
+use App\Actions\Tickets\SetHeadsetStatus;
 use App\Enums\AdminPermission;
+use App\Enums\HeadsetStatus;
 use App\Enums\OrderStatus;
 use App\Exceptions\TicketNotUsable;
 use App\Models\Ticket;
@@ -14,6 +16,7 @@ use App\Support\SiteSettings;
 use BackedEnum;
 use Closure;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -256,6 +259,29 @@ class HeadsetDesk extends Page implements HasTable
                         }
 
                         Notification::make()->title('Saved.')->success()->send();
+                    }),
+                Action::make('setHeadsetStatus')
+                    ->label('Set status')
+                    ->icon(Heroicon::OutlinedAdjustmentsHorizontal)
+                    ->color('gray')
+                    ->visible(fn (Ticket $record): bool => auth()->user()?->isSuperAdmin() && ($record->isValid() || $record->isCollected()))
+                    ->authorize(fn (): bool => auth()->user()?->isSuperAdmin() ?? false)
+                    ->modalHeading(fn (Ticket $record): string => 'Set the headset status of ticket '.$record->code)
+                    ->modalDescription('For putting a mistake right. It skips the usual checks, and the change goes in the activity log.')
+                    ->fillForm(fn (Ticket $record): array => ['status' => $record->headsetStatus()])
+                    ->schema([
+                        Radio::make('status')
+                            ->label('Headset')
+                            ->options(HeadsetStatus::class)
+                            ->required(),
+                    ])
+                    ->modalSubmitActionLabel('Save')
+                    ->action(function (Ticket $record, array $data, SetHeadsetStatus $setHeadsetStatus): void {
+                        $status = $data['status'] instanceof HeadsetStatus ? $data['status'] : HeadsetStatus::from($data['status']);
+
+                        $setHeadsetStatus->handle($record, $status, auth()->user());
+
+                        Notification::make()->title('Ticket '.$record->code.' is now '.str($status->getLabel())->lcfirst().'.')->success()->send();
                     }),
             ])
             ->emptyStateHeading('No tickets found')
