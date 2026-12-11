@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Models\TicketType;
 use App\Support\AdminActivity;
 use Filament\Actions\EditAction;
+use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Columns\ToggleColumn;
 use Filament\Tables\Table;
@@ -31,6 +32,7 @@ class TicketTypesTable
                 TextColumn::make('sales_end_at')->label('Sales close')->dateTime('j M, g:i A', 'Africa/Lagos')->placeholder('–'),
             ])
             ->recordActions([
+                ViewAction::make()->label('Sales'),
                 EditAction::make(),
             ]);
     }

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsAdminActivity;
+use App\Reports\TicketTypeSales;
 use App\Support\Money;
 use Database\Factories\TicketTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -109,6 +110,16 @@ class TicketType extends Model
         $query->where('is_active', true)
             ->where(fn (Builder $query) => $query->whereNull('sales_start_at')->orWhere('sales_start_at', '<=', now()))
             ->where(fn (Builder $query) => $query->whereNull('sales_end_at')->orWhere('sales_end_at', '>', now()));
+    }
+
+    /**
+     * How this ticket type has sold, worked out once per page load.
+     *
+     * @return array<string, mixed>
+     */
+    public function sales(): array
+    {
+        return once(fn (): array => TicketTypeSales::for($this));
     }
 
     /**

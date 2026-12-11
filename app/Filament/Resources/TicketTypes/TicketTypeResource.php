@@ -5,7 +5,9 @@ namespace App\Filament\Resources\TicketTypes;
 use App\Filament\Resources\TicketTypes\Pages\CreateTicketType;
 use App\Filament\Resources\TicketTypes\Pages\EditTicketType;
 use App\Filament\Resources\TicketTypes\Pages\ListTicketTypes;
+use App\Filament\Resources\TicketTypes\Pages\ViewTicketType;
 use App\Filament\Resources\TicketTypes\Schemas\TicketTypeForm;
+use App\Filament\Resources\TicketTypes\Schemas\TicketTypeInfolist;
 use App\Filament\Resources\TicketTypes\Tables\TicketTypesTable;
 use App\Models\TicketType;
 use BackedEnum;
@@ -32,6 +34,11 @@ class TicketTypeResource extends Resource
         return TicketTypeForm::configure($schema);
     }
 
+    public static function infolist(Schema $schema): Schema
+    {
+        return TicketTypeInfolist::configure($schema);
+    }
+
     public static function table(Table $table): Table
     {
         return TicketTypesTable::configure($table);
@@ -49,6 +56,7 @@ class TicketTypeResource extends Resource
         return [
             'index' => ListTicketTypes::route('/'),
             'create' => CreateTicketType::route('/create'),
+            'view' => ViewTicketType::route('/{record}'),
             'edit' => EditTicketType::route('/{record}/edit'),
         ];
     }
