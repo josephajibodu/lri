@@ -1,6 +1,7 @@
 <?php
 
 use App\Mail\Broadcasts\SilentDiscoInfo;
+use App\Mail\Broadcasts\SilentDiscoShareTickets;
 use App\Mail\Broadcasts\SilentDiscoTickets;
 
 return [
@@ -190,6 +191,7 @@ return [
     'broadcasts' => [
         SilentDiscoInfo::class,
         SilentDiscoTickets::class,
+        SilentDiscoShareTickets::class,
     ],
 
     /*

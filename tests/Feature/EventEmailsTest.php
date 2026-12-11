@@ -4,6 +4,7 @@ use App\Enums\AdminPermission;
 use App\Enums\OrderStatus;
 use App\Filament\Pages\EventEmails;
 use App\Mail\SilentDiscoInfoMail;
+use App\Mail\SilentDiscoShareTicketsMail;
 use App\Mail\SilentDiscoTicketsMail;
 use App\Models\BroadcastSend;
 use App\Models\Order;
@@ -206,4 +207,44 @@ test('sending to one person who hadn’t had it yet counts them as sent, and ref
     eventEmailsPage()->callTableAction('sendToOne', 'silent-disco-info', data: ['email' => 'refunded@example.com']);
 
     Mail::assertQueued(SilentDiscoInfoMail::class, 1);
+});
+
+test('the share-your-tickets email goes once to each buyer with several tickets in an order and one still without a name', function () {
+    orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com'], null]);
+    orderWithTickets('Ada@Example.com', [null, null]);
+    orderWithTickets('done@example.com', [['Done Buyer', 'done@example.com'], ['Tunde Okafor', 'tunde@example.com']]);
+    orderWithTickets('single@example.com', [null]);
+    orderWithTickets('refunded@example.com', [null, null], OrderStatus::Refunded);
+    orderWithTickets('test@example.com', [null, null], OrderStatus::TestPayment);
+
+    eventEmailsPage()->callTableAction('send', 'silent-disco-share-tickets')->assertNotified('On its way to 1 person');
+
+    Mail::assertQueued(SilentDiscoShareTicketsMail::class, 1);
+    Mail::assertQueued(SilentDiscoShareTicketsMail::class, fn (SilentDiscoShareTicketsMail $mail): bool => $mail->hasTo('ada@example.com') && $mail->tickets->count() === 4);
+});
+
+test('the share-your-tickets email lists every ticket and the three ways to pass one on', function () {
+    $order = orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com'], ['Tunde Okafor', 'tunde@example.com'], null]);
+
+    $html = (new SilentDiscoShareTicketsMail('Ada Bello', $order->tickets))->render();
+
+    expect($html)
+        ->toContain('Have your friends got their tickets, Ada?')
+        ->toContain('3 tickets')
+        ->toContain($order->tickets[0]->code)
+        ->toContain($order->tickets[1]->code)
+        ->toContain($order->tickets[2]->code)
+        ->toContain('Tunde Okafor')
+        ->toContain('Send them the code.')
+        ->toContain('Type details')
+        ->toContain('Send link')
+        ->toContain('The ticket with no name yet can still be filled in at the desk')
+        ->toContain(e($order->receiptUrl()));
+});
+
+test('the share-your-tickets email is in the mail previews', function () {
+    $this->get('/mail-previews/silent-disco-share-tickets/render')
+        ->assertOk()
+        ->assertSeeText('Have your friends got their tickets, Ada?')
+        ->assertSeeText('H4TW-2NRC');
 });
