@@ -39,7 +39,7 @@
                         @php($discount = $appliedCoupon?->discountFor($ticketType->unitPrice(), $quantity))
                         @php($toPay = $discount ? App\Support\Money::of($fullTotal->amount - $discount->amount, $fullTotal->currency) : $fullTotal)
 
-                        <form class="dr-checkout" method="POST" action="{{ route('orders.store') }}" data-checkout data-checkout-form-start novalidate>
+                        <form class="dr-checkout" method="POST" action="{{ route('orders.store') }}" data-checkout data-checkout-form-start data-tickets-left-url="{{ route('tickets.left', ['ticket_type' => $ticketType->slug]) }}" novalidate>
                             @csrf
                             <input type="hidden" name="ticket_type" value="{{ $ticketType->slug }}">
 
@@ -61,6 +61,8 @@
                                         <button class="dr-stepper-btn" type="button" data-checkout-step="1" aria-label="One ticket more" hidden>+</button>
                                     </div>
                                 </div>
+                                {{-- Shown when it's the tickets left, not the per-order limit, that caps the number. The page keeps it up to date. --}}
+                                <p class="dr-stub-note dr-tickets-left" aria-live="polite" data-tickets-left @if ($ticketing['maxQuantity'] >= $ticketType->max_per_order) hidden @endif>Only {{ $ticketing['maxQuantity'] }} {{ Str::plural('ticket', $ticketing['maxQuantity']) }} left.</p>
                                 <p class="dr-field-error" data-error-for="quantity">@error('quantity'){{ $message }}@enderror</p>
                             </div>
 

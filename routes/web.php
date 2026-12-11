@@ -17,6 +17,7 @@ use App\Http\Controllers\PaceSettersController;
 use App\Http\Controllers\PaymentWebhookController;
 use App\Http\Controllers\SeoController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TicketsLeftController;
 use App\Http\Controllers\TrackedLinkController;
 use App\Http\Middleware\EnsureBarracksRegistrationIsOpen;
 use App\Http\Middleware\EnsureCanCheckTicketsIn;
@@ -73,6 +74,9 @@ Route::middleware(EnsureBarracksRegistrationIsOpen::class)->group(function () {
 Route::post('/silent-disco-run/tickets', [OrderController::class, 'store'])
     ->middleware(['throttle:order-placements', IdentifyVisitor::class])
     ->name('orders.store');
+Route::get('/silent-disco-run/tickets/left', TicketsLeftController::class)
+    ->middleware('throttle:tickets-left-checks')
+    ->name('tickets.left');
 Route::post('/silent-disco-run/coupons', CouponController::class)
     ->middleware('throttle:coupon-checks')
     ->name('coupons.check');
