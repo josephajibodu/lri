@@ -83,14 +83,12 @@ return [
     | so they are printed from here rather than asked on the form. The fee
     | and deadline are shown on the form; set the deadline to null to hide it.
     |
-    | The registration is switched off for now: its pages answer "not found"
-    | and it is hidden from the admin. Saved registrations are kept. Set
-    | BARRACKS_REGISTRATION_OPEN=true to bring it back.
+    | Whether the sign-up is open is a switch on the Settings page in the
+    | admin (App\Support\SiteSettings), not set here.
     |
     */
 
     'barracks_registration' => [
-        'open' => (bool) env('BARRACKS_REGISTRATION_OPEN', false),
         'cantonment' => 'Adekunle Fajuyi Cantonment',
         'fee' => '₦2,000',
         'deadline' => 'Friday',
@@ -98,27 +96,6 @@ return [
         'place_of_work' => 'Sports Centre',
         'start_of_work' => 'Saturdays, 6:30 AM',
         'end_of_work' => '9:00 AM',
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Headset Desk
-    |--------------------------------------------------------------------------
-    |
-    | The desk is hidden for now: only super admins can see it, whatever a
-    | role has ticked. Set HEADSET_DESK_OPEN=true to give it back to every
-    | role with "Headset desk" ticked.
-    |
-    | Check-in itself is switched on per ticket type, on its page in the
-    | admin. Until then the desk is read-only for that type's tickets, and
-    | the check-in scanner at /check-in checks them without marking anyone
-    | as let in. The scanner follows this setting too: the same people can
-    | open it.
-    |
-    */
-
-    'headset_desk' => [
-        'open' => (bool) env('HEADSET_DESK_OPEN', false),
     ],
 
     /*

@@ -7,6 +7,7 @@ use App\Enums\AdminPermission;
 use App\Models\User;
 use App\Payments\PaymentManager;
 use App\Policies\RolePolicy;
+use App\Support\SiteSettings;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -23,6 +24,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(PaymentManager::class);
+        $this->app->scoped(SiteSettings::class);
         $this->app->singleton(EmailToolManager::class);
     }
 

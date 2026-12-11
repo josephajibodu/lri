@@ -182,7 +182,7 @@ Every ticket has its own QR code, never one per order, with the printed code (li
 
 The headset desk is a page in the admin (**Tickets > Headset desk**, at `/admin/headset-desk`) that works on a phone. Give each person working the desk a login with the **Headset desk** role, and they'll see nothing else in the admin.
 
-The desk is hidden for now: only super admins can see it, and anyone else who scans a QR code is refused. To give it back to every role with **Headset desk** ticked, set `HEADSET_DESK_OPEN=true` in the environment and redeploy.
+The desk is hidden for now: only super admins can see it, and anyone else who scans a QR code is refused. To give it back to every role with **Headset desk** ticked, go to **Settings > Settings** in the admin and switch on **Open the headset desk to everyone with it in their role**. It takes effect straight away, with no redeploy.
 
 1. Scan their QR code with your phone's camera, which opens the desk on that ticket. If it won't scan, type the code under it, their name or email, or the name of whoever bought it. Codes work with or without the dash. Tickets are grouped by order, so searching for the buyer shows everyone they paid for.
 2. Each ticket shows one of:
@@ -488,8 +488,6 @@ Do these once, in order, when the site goes live.
    | `R2_BUCKET`, `R2_PUBLIC_URL` | The public bucket for images and icons, and its web address. See [Images and icons](#images-and-icons) |
    | `R2_PRIVATE_BUCKET` | The private bucket for uploads such as passport photographs. It must have no public address |
    | `EMAIL_TOOL`, `MAILCHIMP_*` | Leave blank unless you're using [follow-up emails](#follow-up-emails-with-mailchimp) |
-   | `BARRACKS_REGISTRATION_OPEN` | `false` unless the barracks permit sign-up is running |
-   | `HEADSET_DESK_OPEN` | `false` keeps the headset desk to super admins. `true` gives it back to every role with it ticked |
    | `WHATSAPP_CHAT_NUMBER` | The WhatsApp number for the chat button in the corner of public pages, in full with the country code (for example `234 803 123 4567`). Empty hides the button |
 
 3. **Make the app key.** It encrypts sessions and signs links. Run this once only: changing it later logs everyone out and breaks links already sent.

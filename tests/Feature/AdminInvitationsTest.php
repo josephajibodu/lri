@@ -9,6 +9,7 @@ use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Mail\AdminInvitationMail;
 use App\Models\AdminInvitation;
 use App\Models\User;
+use App\Support\SiteSettings;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Contracts\Queue\ShouldBeEncrypted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -192,7 +193,7 @@ test('the invitation page says who invited the person and what they’ll be', fu
 });
 
 test('accepting makes a login with the invited roles, signs the person in and takes them into the admin', function () {
-    config()->set('lri.headset_desk.open', true);
+    app(SiteSettings::class)->set(SiteSettings::HeadsetDeskOpen, true);
     [$invitation, $token] = invitationForKemi();
 
     $this->post(route('invitations.accept', $token), acceptForm())
@@ -222,7 +223,7 @@ test('accepting uses the invited email address whatever the form sends', functio
 });
 
 test('accepting while signed in as someone else leaves the browser signed in as the new person', function () {
-    config()->set('lri.headset_desk.open', true);
+    app(SiteSettings::class)->set(SiteSettings::HeadsetDeskOpen, true);
     [, $token] = invitationForKemi();
     $organiser = User::factory()->superAdmin()->create();
 

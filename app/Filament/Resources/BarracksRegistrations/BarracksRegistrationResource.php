@@ -4,6 +4,7 @@ namespace App\Filament\Resources\BarracksRegistrations;
 
 use App\Filament\Resources\BarracksRegistrations\Pages\ManageBarracksRegistrations;
 use App\Models\BarracksRegistration;
+use App\Support\SiteSettings;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ViewAction;
@@ -43,7 +44,7 @@ class BarracksRegistrationResource extends Resource
      */
     public static function canAccess(): bool
     {
-        return config('lri.barracks_registration.open') && parent::canAccess();
+        return SiteSettings::isOn(SiteSettings::BarracksRegistrationOpen) && parent::canAccess();
     }
 
     public static function getNavigationBadge(): ?string

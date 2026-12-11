@@ -3,6 +3,7 @@
 use App\Filament\Resources\BarracksRegistrations\Pages\ManageBarracksRegistrations;
 use App\Models\BarracksRegistration;
 use App\Models\User;
+use App\Support\SiteSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -12,11 +13,11 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Storage::fake('local');
-    config(['lri.barracks_registration.open' => true]);
+    app(SiteSettings::class)->set(SiteSettings::BarracksRegistrationOpen, true);
 });
 
 test('while the registration is switched off its pages are not found and the admin hides it', function () {
-    config(['lri.barracks_registration.open' => false]);
+    app(SiteSettings::class)->set(SiteSettings::BarracksRegistrationOpen, false);
     $registration = BarracksRegistration::factory()->create();
 
     $this->get(route('barracks.create'))->assertNotFound();
