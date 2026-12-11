@@ -3,12 +3,13 @@
 use App\Enums\PaymentMethod;
 use App\Models\Order;
 use App\Models\PaymentChannel;
+use App\Settings\BarracksRegistrationSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    config(['lri.barracks_registration.open' => true]);
+    BarracksRegistrationSettings::fake(['open' => true]);
 });
 
 /**

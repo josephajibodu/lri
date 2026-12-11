@@ -5,6 +5,8 @@ use App\Enums\StaffRole;
 use App\Filament\Resources\Roles\Pages\ManageRoles;
 use App\Filament\Resources\Users\Pages\ManageUsers;
 use App\Models\User;
+use App\Settings\BarracksRegistrationSettings;
+use App\Settings\HeadsetDeskSettings;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -14,8 +16,8 @@ use Spatie\Permission\Models\Role;
 uses(RefreshDatabase::class);
 
 test('each part of the admin opens only for roles that include it', function (string $url, AdminPermission $permission) {
-    config()->set('lri.barracks_registration.open', true);
-    config()->set('lri.headset_desk.open', true);
+    BarracksRegistrationSettings::fake(['open' => true]);
+    HeadsetDeskSettings::fake(['open' => true]);
     $other = $permission === AdminPermission::ManageOrders ? AdminPermission::ManageBirthdays : AdminPermission::ManageOrders;
 
     $this->actingAs(User::factory()->withPermissions($permission)->create())->get($url)->assertOk();
@@ -35,10 +37,11 @@ test('each part of the admin opens only for roles that include it', function (st
     'webhooks' => ['/admin/webhook-calls', AdminPermission::ManageWebhooks],
     'email tool' => ['/admin/email-tool-sends', AdminPermission::ManageEmailTool],
     'logs' => ['/log-viewer', AdminPermission::ViewLogs],
+    'settings' => ['/admin/settings', AdminPermission::ManageSettings],
 ]);
 
 test('desk staff land on a dashboard that welcomes them and links to the desk, without any figures', function () {
-    config()->set('lri.headset_desk.open', true);
+    HeadsetDeskSettings::fake(['open' => true]);
     $volunteer = User::factory()->deskStaff()->create(['name' => 'Ada Bello']);
 
     $this->actingAs($volunteer)->get('/admin')->assertRedirect('/admin/dashboard');
@@ -52,7 +55,7 @@ test('desk staff land on a dashboard that welcomes them and links to the desk, w
 });
 
 test('while the desk is hidden, desk staff still get the dashboard and are told the desk isn’t open yet', function () {
-    config()->set('lri.headset_desk.open', false);
+    HeadsetDeskSettings::fake(['open' => false]);
 
     $this->actingAs(User::factory()->deskStaff()->create())->get('/admin')->assertRedirect('/admin/dashboard');
     $this->actingAs(User::factory()->deskStaff()->create())->get('/admin/dashboard')
@@ -148,7 +151,7 @@ test('a new role’s parts of the admin open as soon as it’s saved and given t
 });
 
 test('changing a role’s parts of the admin takes effect straight away', function () {
-    config()->set('lri.headset_desk.open', true);
+    HeadsetDeskSettings::fake(['open' => true]);
     $volunteer = User::factory()->deskStaff()->create();
     $deskRole = Role::findByName(StaffRole::HeadsetDesk->value);
 

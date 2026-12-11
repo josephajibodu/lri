@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Settings\HeadsetDeskSettings;
 use Filament\Support\Contracts\HasDescription;
 use Filament\Support\Contracts\HasLabel;
 
@@ -27,6 +28,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
     case ManageWebhooks = 'manage webhooks';
     case ManageEmailTool = 'manage email tool';
     case ViewLogs = 'view logs';
+    case ManageSettings = 'manage settings';
 
     public function getLabel(): string
     {
@@ -47,6 +49,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
             self::ManageWebhooks => 'Webhooks',
             self::ManageEmailTool => 'Email tool',
             self::ViewLogs => 'Logs',
+            self::ManageSettings => 'Settings',
         };
     }
 
@@ -56,7 +59,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
             self::ViewDashboard => 'Money in, the checkout funnel, ways to pay and where visitors and buyers come from.',
             self::ViewBalance => 'On the dashboard: what Bachs holds right now, every withdrawal to the bank, and whether the two add up with sales.',
             self::ManageOrders => 'Every order with the buyer’s details, payments and journey. Can email tickets again, release disputed ones and mark test payments.',
-            self::UseHeadsetDesk => 'Find tickets, fill in names and hand over headsets on the day.'.(config('lri.headset_desk.open') ? '' : ' Hidden for now: only super admins can open it.'),
+            self::UseHeadsetDesk => 'Find tickets, fill in names and hand over headsets on the day.'.(app(HeadsetDeskSettings::class)->open ? '' : ' Hidden for now: only super admins can open it. Open it in Settings.'),
             self::ManageTicketTypes => 'Prices, ticket limits and when sales open.',
             self::ManageCoupons => 'Create coupons, see how much they’ve been used, and disable them.',
             self::SendReminders => 'See who left without paying, with their details, and email them a reminder to come back and finish.',
@@ -69,6 +72,7 @@ enum AdminPermission: string implements HasDescription, HasLabel
             self::ManageWebhooks => 'Payment provider notifications, and replaying them.',
             self::ManageEmailTool => 'What was sent to the email tool, and sending again.',
             self::ViewLogs => 'The site’s technical error logs. The record of who changed what is only for super admins.',
+            self::ManageSettings => 'The site’s switches, such as opening the headset desk or the barracks permit sign-up.',
         };
     }
 }
