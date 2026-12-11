@@ -21,7 +21,6 @@ test('each part of the admin opens only for roles that include it', function (st
     $this->actingAs(User::factory()->withPermissions($permission)->create())->get($url)->assertOk();
     $this->actingAs(User::factory()->withPermissions($other)->create())->get($url)->assertForbidden();
 })->with([
-    'dashboard' => ['/admin/dashboard', AdminPermission::ViewDashboard],
     'orders' => ['/admin/orders', AdminPermission::ManageOrders],
     'headset desk' => ['/admin/headset-desk', AdminPermission::UseHeadsetDesk],
     'ticket types' => ['/admin/ticket-types', AdminPermission::ManageTicketTypes],
@@ -37,6 +36,37 @@ test('each part of the admin opens only for roles that include it', function (st
     'email tool' => ['/admin/email-tool-sends', AdminPermission::ManageEmailTool],
     'logs' => ['/log-viewer', AdminPermission::ViewLogs],
 ]);
+
+test('desk staff land on a dashboard that welcomes them and links to the desk, without any figures', function () {
+    config()->set('lri.headset_desk.open', true);
+    $volunteer = User::factory()->deskStaff()->create(['name' => 'Ada Bello']);
+
+    $this->actingAs($volunteer)->get('/admin')->assertRedirect('/admin/dashboard');
+    $this->actingAs($volunteer)->get('/admin/dashboard')
+        ->assertOk()
+        ->assertSeeText('Welcome, Ada')
+        ->assertSeeText('Open the headset desk')
+        ->assertSee(route('check-in'))
+        ->assertDontSeeText('Recent activity')
+        ->assertDontSeeText('Period');
+});
+
+test('while the desk is hidden, desk staff still get the dashboard and are told the desk isn’t open yet', function () {
+    config()->set('lri.headset_desk.open', false);
+
+    $this->actingAs(User::factory()->deskStaff()->create())->get('/admin')->assertRedirect('/admin/dashboard');
+    $this->actingAs(User::factory()->deskStaff()->create())->get('/admin/dashboard')
+        ->assertOk()
+        ->assertSeeText('The desk isn’t open yet')
+        ->assertDontSeeText('Open the headset desk');
+});
+
+test('people who can see the figures don’t get the welcome', function () {
+    $this->actingAs(User::factory()->withPermissions(AdminPermission::ViewDashboard)->create())->get('/admin/dashboard')
+        ->assertOk()
+        ->assertSeeText('Period')
+        ->assertDontSeeText('Welcome,');
+});
 
 test('a super admin can open every part of the admin', function () {
     $this->actingAs(User::factory()->superAdmin()->create());

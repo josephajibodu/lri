@@ -14,6 +14,8 @@ use Filament\Schemas\Schema;
 
 /**
  * Ticket sales at a glance: money in, where buyers drop off, which ways to pay work, and where buyers come from.
+ * Everyone who can sign in to the admin lands here, but each part only shows for roles that include it. Staff without
+ * the figures, such as headset desk volunteers, get a welcome that points them to their part of the admin instead.
  */
 class Dashboard extends BaseDashboard
 {
@@ -25,11 +27,22 @@ class Dashboard extends BaseDashboard
      */
     protected static string $routePath = '/dashboard';
 
+    /**
+     * Open to everyone who can sign in to the admin: the figures on it check each person's roles themselves.
+     */
     public static function canAccess(): bool
+    {
+        return auth()->user()?->roles()->exists() ?? false;
+    }
+
+    /**
+     * Whether this person sees any of the figures, which is what the period picker is for.
+     */
+    public static function canSeeFigures(): bool
     {
         $user = auth()->user();
 
-        return $user?->can(AdminPermission::ViewDashboard->value) || $user?->can(AdminPermission::ViewBalance->value);
+        return (bool) ($user?->can(AdminPermission::ViewDashboard->value) || $user?->can(AdminPermission::ViewBalance->value));
     }
 
     /**
@@ -69,7 +82,8 @@ class Dashboard extends BaseDashboard
                             ->visible(fn (Get $get): bool => $get('range') === 'custom'),
                     ])
                     ->columns(3)
-                    ->columnSpanFull(),
+                    ->columnSpanFull()
+                    ->visible(fn (): bool => static::canSeeFigures()),
             ]);
     }
 }
