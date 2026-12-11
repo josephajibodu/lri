@@ -1676,8 +1676,11 @@ textarea.input { resize: vertical; min-height: 3.2em; }
 .dr-checkout-summary { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 16px; padding-bottom: 18px; border-bottom: 1px solid var(--glass-line); }
 .dr-checkout-summary .dr-stub-note, .dr-checkout-summary .dr-field-error { flex-basis: 100%; order: 1; }
 .dr-field-quantity { flex: 0 1 160px; }
+/* How few tickets are left, when that's what caps the number: under the stepper, on every screen */
+.dr-checkout-summary .dr-tickets-left { order: 1; color: var(--label); font-weight: 600; }
+.dr-tickets-left[hidden] { display: none; }
 @media (max-width: 480px) {
-    .dr-checkout-summary .dr-stub-note { order: 0; }
+    .dr-checkout-summary .dr-stub-note:not(.dr-tickets-left) { order: 0; }
     .dr-field-quantity { flex-basis: 100%; }
 }
 .dr-checkout-alert { margin: 0; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--ch) 60%, transparent); border-radius: 12px; background: color-mix(in srgb, var(--ch) 12%, transparent); color: var(--label); font-weight: 500; font-size: .92rem; }

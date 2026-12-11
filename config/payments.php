@@ -22,11 +22,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | How long a buyer has to pay once a checkout opens, in minutes, and so
-    | how long their tickets are held. Bachs allows 1 to 1440.
+    | how long their tickets are held. Kept short so unpaid holds hand tickets
+    | back quickly when few are left. Bachs allows 1 to 1440.
     |
     */
 
-    'checkout_expires_in_minutes' => (int) env('PAYMENTS_CHECKOUT_EXPIRES_IN', 60),
+    'checkout_expires_in_minutes' => (int) env('PAYMENTS_CHECKOUT_EXPIRES_IN', 10),
 
     /*
     |--------------------------------------------------------------------------

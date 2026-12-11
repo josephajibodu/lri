@@ -32,6 +32,21 @@ function orderForm(array $overrides = []): array
     ];
 }
 
+test('an order’s tickets are held for 10 minutes, and the checkout closes at the same time', function () {
+    fakeBachs();
+    $this->freezeSecond();
+
+    $this->post(route('orders.store'), orderForm());
+
+    $order = Order::query()->sole();
+
+    expect($order->expires_at->equalTo(now()->addMinutes(10)))->toBeTrue()
+        ->and($order->payments()->sole()->expires_at->equalTo(now()->addMinutes(10)))->toBeTrue();
+
+    Http::assertSent(fn (ClientRequest $request): bool => $request->url() === 'https://sandbox-api.bachs.io/v1/checkout-sessions'
+        && $request['expires_in_minutes'] === 10);
+});
+
 test('ordering holds the tickets and sends the buyer to a checkout for the chosen method', function () {
     fakeBachs();
 
