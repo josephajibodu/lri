@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\HeadsetStatus;
 use App\Enums\OrderStatus;
 use App\Models\Concerns\RecordsAdminActivity;
 use App\Support\Money;
@@ -191,6 +192,18 @@ class Ticket extends Model
     public function isReturned(): bool
     {
         return $this->returned_at !== null;
+    }
+
+    /**
+     * Where this ticket's headset stands.
+     */
+    public function headsetStatus(): HeadsetStatus
+    {
+        return match (true) {
+            $this->isReturned() => HeadsetStatus::Returned,
+            $this->isCollected() => HeadsetStatus::Given,
+            default => HeadsetStatus::NotGiven,
+        };
     }
 
     /**
