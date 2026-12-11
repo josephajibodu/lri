@@ -2,23 +2,28 @@
 
 namespace App\Http\Controllers;
 
-use App\Actions\Tickets\LetTicketIn;
+use App\Actions\Tickets\GiveHeadsetOnScan;
+use App\Actions\Tickets\ReturnHeadset;
 use App\Enums\OrderStatus;
+use App\Enums\ScanMode;
 use App\Enums\TicketScanResult;
 use App\Filament\Pages\HeadsetDesk;
 use App\Http\Requests\ScanTicketRequest;
 use App\Models\Ticket;
 use App\Models\TicketType;
+use App\Models\User;
 use App\Support\SiteAsset;
+use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * The check-in scanner: a phone page for staff on the gate, outside the admin but only for people who can use the
- * headset desk. It reads a ticket's QR code with the phone's camera and says straight away whether to let the person
- * in. It can be added to a phone's home screen, where it opens like an app.
+ * The headset scanner: a phone page for staff handing out and taking back headsets, outside the admin but only for
+ * people who can use the headset desk. It reads a ticket's QR code with the phone's camera. On the check-in side it
+ * says straight away whether to hand over a headset, and records it as given; on the check-out side it records the
+ * headset as returned. It can be added to a phone's home screen, where it opens like an app.
  */
 class CheckInController extends Controller
 {
@@ -31,17 +36,20 @@ class CheckInController extends Controller
     }
 
     /**
-     * Check one scanned or typed ticket, and let its holder in if it's good.
+     * Check one scanned or typed ticket: on the check-in side, hand over its headset if it's good; on the check-out
+     * side, take its headset back.
      */
-    public function scan(ScanTicketRequest $request, LetTicketIn $letTicketIn): JsonResponse
+    public function scan(ScanTicketRequest $request, GiveHeadsetOnScan $giveHeadset, ReturnHeadset $returnHeadset): JsonResponse
     {
         $ticket = Ticket::findByCode($request->validated('code'));
 
-        $result = $ticket
-            ? $letTicketIn->handle($ticket, $request->user(), recordEntry: $ticket->isCheckInOpen())
-            : TicketScanResult::NotFound;
+        $result = match (true) {
+            $ticket === null => TicketScanResult::NotFound,
+            $request->mode() === ScanMode::CheckOut => $returnHeadset->handle($ticket, $request->user()),
+            default => $giveHeadset->handle($ticket, $request->user(), recordHandOver: $ticket->isCheckInOpen()),
+        };
 
-        $ticket?->refresh()->load('admittedBy', 'order.coupon');
+        $ticket?->refresh()->load('checkedInBy', 'returnedBy', 'order.coupon');
 
         return response()->json([
             'result' => $result->value,
@@ -82,7 +90,7 @@ class CheckInController extends Controller
             'id' => route('check-in', absolute: false),
             'name' => 'LRI Check-in',
             'short_name' => 'Check-in',
-            'description' => 'Scan tickets in at the gate.',
+            'description' => 'Scan tickets to give out and take back headsets.',
             'start_url' => route('check-in.start', absolute: false),
             'scope' => route('check-in', absolute: false),
             'display' => 'standalone',
@@ -135,33 +143,43 @@ class CheckInController extends Controller
     private function detail(TicketScanResult $result, ?Ticket $ticket): string
     {
         return match ($result) {
-            TicketScanResult::LetIn => $ticket->isNamed()
-                ? 'Let them in.'
-                : 'Let them in. There’s no name on this ticket yet, so they’ll give one at the headset desk.',
+            TicketScanResult::HeadsetGiven => 'Hand them a headset and everything else they get.',
             TicketScanResult::ValidPractice => 'Practice scan: nothing was recorded, because check-in hasn’t opened yet.',
-            TicketScanResult::AlreadyLetIn => 'Someone got in on this ticket at '
-                .$ticket->admitted_at->timezone('Africa/Lagos')->format('j M, g:i A')
-                .($ticket->admittedBy ? ', scanned by '.$ticket->admittedBy->name : '')
-                .'. Don’t let anyone else in on it.',
+            TicketScanResult::AlreadyGiven => 'A headset was given on this ticket '.$this->when($ticket->checked_in_at, $ticket->checkedInBy)
+                .($ticket->isReturned() ? ', and returned '.$this->when($ticket->returned_at, $ticket->returnedBy) : '')
+                .'. Don’t give another.',
+            TicketScanResult::NotNamed => 'There’s no name on this ticket yet. Send them to the headset desk to add one and get their headset.',
             TicketScanResult::NotPaid => 'This ticket’s order was never paid.',
             TicketScanResult::Refunded => 'This ticket’s order was refunded, so the ticket no longer works.',
             TicketScanResult::Disputed => 'The buyer’s bank is disputing the payment, so this ticket is on hold. Ask an organiser.',
-            TicketScanResult::TestPayment => 'This ticket came from a test payment, so it doesn’t get anyone in.',
+            TicketScanResult::TestPayment => 'This ticket came from a test payment, so it doesn’t get a headset.',
             TicketScanResult::NotFound => 'No ticket has this code. If the buyer reissued the ticket, its old QR code stopped working.',
+            TicketScanResult::HeadsetReturned => 'Take the headset back. It was given '.$this->when($ticket->checked_in_at, $ticket->checkedInBy).'.',
+            TicketScanResult::NoHeadsetGiven => 'This ticket was never given a headset, so there’s nothing to return. Check the QR code is theirs.',
+            TicketScanResult::AlreadyReturned => 'This ticket’s headset was already returned '.$this->when($ticket->returned_at, $ticket->returnedBy).'.',
         };
     }
 
     /**
-     * How many paid tickets have got someone in so far.
+     * When something happened and who did it, such as "at 11 Dec, 7:42 PM by Bisi Gate".
+     */
+    private function when(CarbonInterface $time, ?User $staff): string
+    {
+        return 'at '.$time->timezone('Africa/Lagos')->format('j M, g:i A').($staff ? ' by '.$staff->name : '');
+    }
+
+    /**
+     * How many paid tickets have had a headset, and how many of those headsets have come back.
      *
-     * @return array{let_in: int, tickets: int}
+     * @return array{given: int, returned: int, tickets: int}
      */
     private function counts(): array
     {
         $paid = Ticket::query()->whereRelation('order', 'status', OrderStatus::Paid);
 
         return [
-            'let_in' => (clone $paid)->whereNotNull('admitted_at')->count(),
+            'given' => (clone $paid)->whereNotNull('checked_in_at')->count(),
+            'returned' => Ticket::query()->whereNotNull('returned_at')->count(),
             'tickets' => $paid->count(),
         ];
     }

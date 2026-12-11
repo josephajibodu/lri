@@ -3,30 +3,37 @@
 namespace App\Enums;
 
 /**
- * What the check-in scanner says about a ticket. Only a paid ticket that hasn't been scanned in before gets someone
- * through the gate.
+ * What the headset scanner says about a ticket. On the check-in side a paid, named ticket gets one headset, once. On
+ * the check-out side a ticket that got a headset hands it back, once.
  */
 enum TicketScanResult: string
 {
-    /** Paid and not used before: they're in, and the ticket now can't get anyone else in. */
-    case LetIn = 'let_in';
+    /** Paid, named and no headset yet: hand one over, with everything else they get. */
+    case HeadsetGiven = 'headset_given';
 
-    /** Paid and not used before, but check-in hasn't opened, so nothing was recorded. */
+    /** Would get a headset, but check-in hasn't opened for its ticket type, so nothing was recorded. */
     case ValidPractice = 'valid_practice';
 
-    case AlreadyLetIn = 'already_let_in';
+    case AlreadyGiven = 'already_given';
+    case NotNamed = 'not_named';
     case NotPaid = 'not_paid';
     case Refunded = 'refunded';
     case Disputed = 'disputed';
     case TestPayment = 'test_payment';
     case NotFound = 'not_found';
 
+    /** The headset given on this ticket has come back. */
+    case HeadsetReturned = 'headset_returned';
+
+    case NoHeadsetGiven = 'no_headset_given';
+    case AlreadyReturned = 'already_returned';
+
     /**
-     * Whether the person can go in.
+     * Whether the scan went through: a headset can be handed over, or was taken back.
      */
     public function isValid(): bool
     {
-        return $this === self::LetIn || $this === self::ValidPractice;
+        return in_array($this, [self::HeadsetGiven, self::ValidPractice, self::HeadsetReturned], true);
     }
 
     /**
@@ -35,23 +42,28 @@ enum TicketScanResult: string
     public function heading(): string
     {
         return match ($this) {
-            self::LetIn, self::ValidPractice => 'Valid',
-            self::AlreadyLetIn => 'Already used',
+            self::HeadsetGiven => 'Give headset',
+            self::ValidPractice => 'Valid',
+            self::AlreadyGiven => 'Already has one',
+            self::NotNamed => 'Needs a name',
             self::NotPaid => 'Not paid',
             self::Refunded => 'Refunded',
             self::Disputed => 'Payment disputed',
             self::TestPayment => 'Test ticket',
             self::NotFound => 'Not a ticket',
+            self::HeadsetReturned => 'Returned',
+            self::NoHeadsetGiven => 'No headset given',
+            self::AlreadyReturned => 'Already returned',
         };
     }
 
     /**
-     * The result for a ticket's order, when the ticket itself hasn't been used.
+     * The result for a ticket's order on the check-in side, when the ticket hasn't had a headset yet.
      */
     public static function forOrderStatus(OrderStatus $status): self
     {
         return match ($status) {
-            OrderStatus::Paid => self::LetIn,
+            OrderStatus::Paid => self::HeadsetGiven,
             OrderStatus::Pending, OrderStatus::Abandoned => self::NotPaid,
             OrderStatus::Refunded => self::Refunded,
             OrderStatus::Disputed => self::Disputed,

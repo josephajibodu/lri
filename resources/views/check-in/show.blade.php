@@ -1,4 +1,4 @@
-{{-- The check-in scanner (CheckInController), for staff on the gate. A phone page of its own, without the site's header and footer, so the camera fills the screen. resources/js/check-in.js does the scanning. --}}
+{{-- The headset scanner (CheckInController), for staff giving out and taking back headsets: check-in hands a headset over, check-out takes it back. A phone page of its own, without the site's header and footer, so the camera fills the screen. resources/js/check-in.js does the scanning. --}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -8,7 +8,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
         <meta name="theme-color" content="#1C1917">
 
-        <title>Check-in · {{ config('lri.site.name') }}</title>
+        <title>Headsets · {{ config('lri.site.name') }}</title>
 
         <link rel="manifest" href="{{ route('check-in.manifest') }}">
         <meta name="mobile-web-app-capable" content="yes">
@@ -20,7 +20,7 @@
 
         @vite(['resources/css/app.css', 'resources/js/check-in.js'])
     </head>
-    <body class="ci">
+    <body class="ci" data-mode="check_in">
         <div
             class="ci-page"
             data-check-in
@@ -31,8 +31,9 @@
         >
             <header class="ci-bar">
                 <div>
-                    <h1 class="ci-title">Check-in</h1>
-                    <p class="ci-count"><span data-let-in>{{ number_format($counts['let_in']) }}</span> of <span data-tickets>{{ number_format($counts['tickets']) }}</span> let in</p>
+                    <h1 class="ci-title">Headsets</h1>
+                    <p class="ci-count" data-count-for="check_in"><span data-given>{{ number_format($counts['given']) }}</span> of <span data-tickets>{{ number_format($counts['tickets']) }}</span> given</p>
+                    <p class="ci-count" data-count-for="check_out" hidden><span data-returned>{{ number_format($counts['returned']) }}</span> of <span data-given>{{ number_format($counts['given']) }}</span> returned</p>
                 </div>
                 <div class="ci-bar-end">
                     <button type="button" class="ci-pill" data-install hidden>Install</button>
@@ -40,8 +41,13 @@
                 </div>
             </header>
 
+            <div class="ci-modes" role="radiogroup" aria-label="What you’re scanning for">
+                <button type="button" class="ci-mode" role="radio" aria-checked="true" data-mode="check_in">Check-in<span>Give headset</span></button>
+                <button type="button" class="ci-mode" role="radio" aria-checked="false" data-mode="check_out">Check-out<span>Take headset back</span></button>
+            </div>
+
             @unless ($checkInOpen)
-                <p class="ci-practice"><strong>Practice mode.</strong> Check-in hasn’t opened yet, so tickets are checked but not marked as used.</p>
+                <p class="ci-practice" data-practice><strong>Practice mode.</strong> Check-in hasn’t opened yet, so tickets are checked but no headsets are recorded as given.</p>
             @endunless
 
             <main class="ci-camera">

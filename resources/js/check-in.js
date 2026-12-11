@@ -1,11 +1,12 @@
 /*
- * The check-in scanner (resources/views/check-in/show.blade.php).
+ * The headset scanner (resources/views/check-in/show.blade.php), with a check-in side that hands headsets over and a
+ * check-out side that takes them back.
  *
  * It reads QR codes with the phone's camera. Android phones have a QR reader built into the browser; iPhones don't, so
  * there the barcode-detector package reads them, with its reading engine (a .wasm file) served from this site.
  *
  * A QR code that isn't one of our tickets is turned away on the spot, without asking the server. Anything that looks
- * like a ticket is checked with the server, which also records the person as let in. The verdict fills the screen
+ * like a ticket is checked with the server, which also records the headset as given or returned. The verdict fills the screen
  * until staff tap "Scan next", so a ticket held up for a while isn't read twice.
  */
 import wasmUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
@@ -71,8 +72,11 @@ function startScanner(page) {
     const typeInput = typeForm.querySelector('input');
     const installButton = page.querySelector('[data-install]');
     const iosTip = page.querySelector('[data-ios-tip]');
-    const letInCount = page.querySelector('[data-let-in]');
+    const givenCounts = page.querySelectorAll('[data-given]');
+    const returnedCount = page.querySelector('[data-returned]');
     const ticketsCount = page.querySelector('[data-tickets]');
+    const modeButtons = page.querySelectorAll('[data-mode]');
+    const modeCounts = page.querySelectorAll('[data-count-for]');
 
     const result = document.querySelector('[data-result]');
     const resultHeading = result.querySelector('[data-result-heading]');
@@ -93,6 +97,7 @@ function startScanner(page) {
     let afterResult = null;
     let paused = { code: null, until: 0 };
     let sound = null;
+    let mode = 'check_in';
 
     /* Camera */
 
@@ -245,7 +250,7 @@ function startScanner(page) {
             const response = await fetch(page.dataset.scanUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrfToken },
-                body: JSON.stringify({ code }),
+                body: JSON.stringify({ code, mode }),
                 credentials: 'same-origin',
                 signal: timeout.signal,
             });
@@ -253,7 +258,7 @@ function startScanner(page) {
             if ([401, 403, 419].includes(response.status)) {
                 show('problem', {
                     heading: 'Signed out',
-                    detail: 'You’re signed out, or no longer allowed to check tickets in. This ticket wasn’t checked.',
+                    detail: 'You’re signed out, or no longer allowed to use the scanner. This ticket wasn’t checked.',
                     button: 'Sign in again',
                     then: () => window.location.assign(page.dataset.startUrl),
                 });
@@ -273,7 +278,8 @@ function startScanner(page) {
 
             const verdict = await response.json();
 
-            letInCount.textContent = verdict.counts.let_in.toLocaleString('en-NG');
+            givenCounts.forEach((count) => (count.textContent = verdict.counts.given.toLocaleString('en-NG')));
+            returnedCount.textContent = verdict.counts.returned.toLocaleString('en-NG');
             ticketsCount.textContent = verdict.counts.tickets.toLocaleString('en-NG');
             typeInput.value = '';
 
@@ -379,7 +385,21 @@ function startScanner(page) {
         sound?.resume?.();
     }
 
+    /* Check-in or check-out */
+
+    /** Switch between handing headsets over and taking them back. A ticket just scanned can be scanned again on the other side straight away. */
+    function useMode(chosen) {
+        mode = chosen;
+        document.body.dataset.mode = chosen;
+        paused = { code: null, until: 0 };
+
+        modeButtons.forEach((button) => button.setAttribute('aria-checked', String(button.dataset.mode === chosen)));
+        modeCounts.forEach((count) => (count.hidden = count.dataset.countFor !== chosen));
+    }
+
     /* Wiring */
+
+    modeButtons.forEach((button) => button.addEventListener('click', () => useMode(button.dataset.mode)));
 
     startButton.addEventListener('click', () => {
         allowSound();

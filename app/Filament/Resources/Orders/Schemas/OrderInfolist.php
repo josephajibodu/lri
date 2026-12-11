@@ -89,8 +89,9 @@ class OrderInfolist
                                 TextEntry::make('holder_name')->label('Holder')->placeholder('No name yet'),
                                 TextEntry::make('holder_email')->label('Holder’s email')->placeholder('–'),
                                 TextEntry::make('checked_in_at')->label('Headset collected')->dateTime('j M, g:i A', 'Africa/Lagos')->placeholder('Not yet'),
+                                TextEntry::make('returned_at')->label('Headset returned')->dateTime('j M, g:i A', 'Africa/Lagos')->placeholder('Not yet'),
                             ])
-                            ->columns(4)
+                            ->columns(5)
                             ->placeholder('Issued once the order is paid'),
                     ])
                     ->columnSpanFull(),
