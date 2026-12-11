@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\RecordsAdminActivity;
+use App\Reports\TicketTypeSales;
 use App\Support\Money;
 use Database\Factories\TicketTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -121,6 +122,16 @@ class TicketType extends Model
     public static function isCheckInOpenForAny(): bool
     {
         return static::query()->where('check_in_open', true)->exists();
+    }
+
+    /**
+     * How this ticket type has sold, worked out once per page load.
+     *
+     * @return array<string, mixed>
+     */
+    public function sales(): array
+    {
+        return once(fn (): array => TicketTypeSales::for($this));
     }
 
     /**
