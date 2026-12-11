@@ -182,7 +182,18 @@ test('the ticket offers no more tickets than are left', function () {
 
     $this->get(route('disco-run'))
         ->assertOk()
-        ->assertSee('name="quantity" type="number" inputmode="numeric" min="1" max="2"', false);
+        ->assertSee('name="quantity" type="number" inputmode="numeric" min="1" max="2"', false)
+        ->assertSeeText('Only 2 tickets left.')
+        ->assertSee('data-tickets-left-url="'.e(route('tickets.left', ['ticket_type' => $ticketType->slug])).'"', false);
+});
+
+test('the ticket doesn’t say how many are left while the per-order limit is what caps the number', function () {
+    $ticketType = TicketType::factory()->limitedTo(50)->create(['max_per_order' => 10]);
+    PaymentChannel::factory()->create();
+
+    $page = $this->get(route('disco-run'))->assertOk();
+
+    expect($page->getContent())->toMatch('/data-tickets-left\s+hidden/');
 });
 
 test('the ticket says sold out once every ticket is taken', function () {

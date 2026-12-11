@@ -734,6 +734,9 @@ import.meta.glob("../fonts/*.woff2");
         var quantity = form.querySelector("[data-checkout-quantity]");
         var total = form.querySelector("[data-checkout-total]");
         var fullTotal = form.querySelector("[data-checkout-was]");
+        /* Set once every ticket is taken while the form is open, so its ways to pay stay switched off. */
+        var soldOut = false;
+        var checkTicketsLeft = function () {};
 
         if (form.hasAttribute("data-checkout-form-start")) {
             form.addEventListener("focusin", function started() {
@@ -780,6 +783,54 @@ import.meta.glob("../fonts/*.woff2");
                 });
             });
             setQuantity(Number(quantity.value));
+
+            /*
+             * Tickets left: others keep buying while this page is open, so ask the site every few seconds how many
+             * this form can still offer, and lower the highest number to match. A number picked above it comes down,
+             * with a line saying how many are left. If every ticket goes, the ways to pay switch off until some come
+             * back (an unpaid hold that runs out). Placing the order counts again and has the last word.
+             */
+            var ticketsLeftUrl = form.dataset.ticketsLeftUrl;
+            var ticketsLeftNote = form.querySelector("[data-tickets-left]");
+            var quantityError = form.querySelector('[data-error-for="quantity"]');
+            var perOrderLimit = maxQuantity;
+            var soldOutMessage = "Sorry, tickets just sold out. If someone doesn’t pay in time, theirs come back here.";
+
+            var useTicketsLeft = function (ticketsLeft) {
+                var wasSoldOut = soldOut;
+                var picked = Number(quantity.value);
+                soldOut = ticketsLeft.max_quantity < 1;
+                maxQuantity = Math.max(minQuantity, Math.min(perOrderLimit, ticketsLeft.max_quantity));
+                quantity.max = maxQuantity;
+                setQuantity(picked);
+
+                if (ticketsLeftNote) {
+                    var isCapped = !soldOut && ticketsLeft.max_quantity < perOrderLimit;
+                    ticketsLeftNote.hidden = !isCapped;
+                    if (isCapped) ticketsLeftNote.textContent = "Only " + ticketsLeft.max_quantity + (ticketsLeft.max_quantity === 1 ? " ticket" : " tickets") + " left.";
+                }
+                if (soldOut) {
+                    quantityError.textContent = soldOutMessage;
+                } else if (wasSoldOut && quantityError.textContent === soldOutMessage) {
+                    quantityError.textContent = "";
+                }
+                buttons.forEach(function (button) { button.disabled = soldOut; });
+            };
+
+            checkTicketsLeft = function () {
+                if (!ticketsLeftUrl || !window.fetch) return;
+                fetch(ticketsLeftUrl, { headers: { Accept: "application/json" }, credentials: "same-origin", cache: "no-store" })
+                    .then(function (response) { return response.ok ? response.json() : null; })
+                    .then(function (json) { if (json && typeof json.max_quantity === "number") useTicketsLeft(json); })
+                    .catch(function () {});
+            };
+
+            if (ticketsLeftUrl) {
+                /* Only while the page is in view: a tab left in the background asks again as soon as it's looked at. */
+                setInterval(function () { if (!document.hidden) checkTicketsLeft(); }, 15000);
+                document.addEventListener("visibilitychange", function () { if (!document.hidden) checkTicketsLeft(); });
+                window.addEventListener("pageshow", function (event) { if (event.persisted) checkTicketsLeft(); });
+            }
 
             /*
              * "Have a coupon?": ask the site what the code takes off at each quantity, so the total stays right as the
@@ -870,7 +921,7 @@ import.meta.glob("../fonts/*.woff2");
         }
 
         function busy(isBusy, message) {
-            buttons.forEach(function (button) { button.disabled = isBusy; });
+            buttons.forEach(function (button) { button.disabled = isBusy || soldOut; });
             if (status) {
                 status.hidden = !message;
                 status.textContent = message || "";
@@ -940,6 +991,8 @@ import.meta.glob("../fonts/*.woff2");
                         /* A coupon that stopped working since it was applied no longer counts in the total shown. */
                         if (useCoupon && result.json.errors && result.json.errors.coupon) useCoupon(null);
                         showErrors(result.json.errors || {});
+                        /* Too few tickets left for the number picked: bring the form's highest number down to what's left. */
+                        if (result.json.errors && result.json.errors.quantity) checkTicketsLeft();
                         return;
                     }
                     if (result.json.status_url && !result.json.checkout_url) {

@@ -60,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
             'barracks-registrations' => 10,
             'barracks-passports' => 20,
             'coupon-checks' => 10,
+            'tickets-left-checks' => 120,
             'checkout-events' => 60,
             'invitation-pages' => 30,
             'invitation-answers' => 10,
