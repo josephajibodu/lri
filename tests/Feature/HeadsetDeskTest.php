@@ -10,7 +10,6 @@ use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketType;
 use App\Models\User;
-use App\Settings\HeadsetDeskSettings;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -21,7 +20,7 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     Mail::fake();
-    HeadsetDeskSettings::fake(['open' => true]);
+    config()->set('lri.headset_desk.open', true);
 
     $this->staff = User::factory()->deskStaff()->create(['name' => 'Bisi Desk']);
     $this->order = Order::factory()->paid()->create(['buyer_name' => 'Ada Bello', 'buyer_email' => 'ada@example.com', 'quantity' => 2, 'ticket_type_id' => TicketType::factory()->checkInOpen()]);
@@ -44,8 +43,8 @@ test('the desk is part of the admin and asks guests to sign in', function () {
     $this->get('/admin/headset-desk')->assertRedirect('/admin/login');
 });
 
-test('desk staff land on the dashboard, and see nothing else in the admin but the desk', function () {
-    $this->actingAs($this->staff)->get('/admin')->assertRedirect('/admin/dashboard');
+test('desk staff land on the desk and see nothing else in the admin', function () {
+    $this->actingAs($this->staff)->get('/admin')->assertRedirect('/admin/headset-desk');
 
     $this->actingAs($this->staff)->get('/admin/headset-desk')
         ->assertOk()
@@ -53,7 +52,7 @@ test('desk staff land on the dashboard, and see nothing else in the admin but th
         ->assertDontSeeText('Orders')
         ->assertDontSeeText('Logs');
 
-    $this->actingAs($this->staff)->get('/admin/dashboard')->assertOk()->assertDontSeeText('Recent activity');
+    $this->actingAs($this->staff)->get('/admin/dashboard')->assertForbidden();
     $this->actingAs($this->staff)->get('/admin/orders')->assertForbidden();
 });
 
@@ -64,7 +63,7 @@ test('someone whose roles don’t include the desk can’t open it', function ()
 });
 
 test('until the desk is opened, only a super admin can open it, whatever other roles have ticked', function () {
-    HeadsetDeskSettings::fake(['open' => false]);
+    config()->set('lri.headset_desk.open', false);
 
     $this->actingAs($this->staff)->get('/admin/headset-desk')->assertForbidden();
     $this->actingAs(User::factory()->withRole(StaffRole::Admin)->create())->get('/admin/headset-desk')->assertForbidden();
@@ -72,7 +71,7 @@ test('until the desk is opened, only a super admin can open it, whatever other r
 });
 
 test('until the desk is opened, it’s missing from the menu of a role that has it ticked', function () {
-    HeadsetDeskSettings::fake(['open' => false]);
+    config()->set('lri.headset_desk.open', false);
 
     $this->actingAs(User::factory()->withRole(StaffRole::Admin)->create())
         ->get('/admin/orders')
@@ -81,7 +80,7 @@ test('until the desk is opened, it’s missing from the menu of a role that has 
 });
 
 test('until the desk is opened, it stays in a super admin’s menu', function () {
-    HeadsetDeskSettings::fake(['open' => false]);
+    config()->set('lri.headset_desk.open', false);
 
     $this->actingAs(User::factory()->superAdmin()->create())
         ->get('/admin/orders')
@@ -89,22 +88,22 @@ test('until the desk is opened, it stays in a super admin’s menu', function ()
         ->assertSeeText('Headset desk');
 });
 
-test('until the desk is opened, desk staff still land on the dashboard rather than being refused or sent round in circles', function () {
-    HeadsetDeskSettings::fake(['open' => false]);
+test('until the desk is opened, desk staff are refused at /admin rather than sent round in circles', function () {
+    config()->set('lri.headset_desk.open', false);
 
-    $this->actingAs($this->staff)->get('/admin')->assertRedirect('/admin/dashboard');
+    $this->actingAs($this->staff)->get('/admin')->assertForbidden();
 });
 
 test('the roles screen warns that ticking the desk does nothing until it’s opened', function () {
     expect(AdminPermission::UseHeadsetDesk->getDescription())->not->toContain('Hidden for now');
 
-    HeadsetDeskSettings::fake(['open' => false]);
+    config()->set('lri.headset_desk.open', false);
 
     expect(AdminPermission::UseHeadsetDesk->getDescription())->toContain('Hidden for now');
 });
 
 test('until check-in is switched on for the ticket type, the desk shows tickets but offers nothing to do with them', function () {
-    HeadsetDeskSettings::fake(['open' => false]);
+    config()->set('lri.headset_desk.open', false);
     $this->order->ticketType->update(['check_in_open' => false]);
 
     desk(User::factory()->superAdmin()->create())

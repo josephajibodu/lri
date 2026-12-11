@@ -9,7 +9,6 @@ use App\Enums\OrderStatus;
 use App\Exceptions\TicketNotUsable;
 use App\Models\Ticket;
 use App\Models\TicketType;
-use App\Settings\HeadsetDeskSettings;
 use App\Support\PersonName;
 use BackedEnum;
 use Closure;
@@ -59,13 +58,13 @@ class HeadsetDesk extends Page implements HasTable
     protected static ?int $navigationSort = 0;
 
     /**
-     * Only super admins, until the desk is opened on the Settings page. Then, anyone whose roles include it.
+     * Only super admins, until the desk is opened with HEADSET_DESK_OPEN. Then, anyone whose roles include it.
      */
     public static function canAccess(): bool
     {
         $user = auth()->user();
 
-        if (! app(HeadsetDeskSettings::class)->open) {
+        if (! config('lri.headset_desk.open')) {
             return $user?->isSuperAdmin() ?? false;
         }
 

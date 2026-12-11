@@ -10,7 +10,6 @@ use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketType;
 use App\Models\User;
-use App\Settings\HeadsetDeskSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -18,7 +17,7 @@ use Livewire\Livewire;
 uses(RefreshDatabase::class);
 
 beforeEach(function () {
-    HeadsetDeskSettings::fake(['open' => true]);
+    config()->set('lri.headset_desk.open', true);
 });
 
 /**
@@ -58,7 +57,7 @@ test('anyone who can’t use the headset desk is sent to the home page from the 
     'a guest' => fn (): ?User => null,
     'an admin without the desk' => fn (): User => User::factory()->withPermissions(AdminPermission::ManageOrders, AdminPermission::ViewDashboard)->create(),
     'desk staff while the desk is hidden' => function (): User {
-        HeadsetDeskSettings::fake(['open' => false]);
+        config()->set('lri.headset_desk.open', false);
 
         return User::factory()->deskStaff()->create();
     },
@@ -78,7 +77,7 @@ test('desk staff can open the scanner, which shows how many paid tickets have go
 });
 
 test('super admins can open the scanner while the desk is hidden', function () {
-    HeadsetDeskSettings::fake(['open' => false]);
+    config()->set('lri.headset_desk.open', false);
 
     $this->actingAs(User::factory()->superAdmin()->create())->get('/check-in')->assertOk();
 });
