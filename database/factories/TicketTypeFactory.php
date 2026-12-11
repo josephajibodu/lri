@@ -32,6 +32,7 @@ class TicketTypeFactory extends Factory
             'sales_start_at' => null,
             'sales_end_at' => null,
             'is_active' => true,
+            'check_in_open' => false,
             'sort_order' => 0,
         ];
     }
@@ -42,6 +43,14 @@ class TicketTypeFactory extends Factory
     public function inactive(): static
     {
         return $this->state(['is_active' => false]);
+    }
+
+    /**
+     * A ticket type whose check-in has been switched on, so its tickets can get people in and headsets handed out.
+     */
+    public function checkInOpen(): static
+    {
+        return $this->state(['check_in_open' => true]);
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Filament\Pages\HeadsetDesk;
 use App\Filament\Resources\Orders\Pages\ListOrders;
 use App\Models\Order;
 use App\Models\Ticket;
+use App\Models\TicketType;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Testing\TestResponse;
@@ -17,7 +18,6 @@ uses(RefreshDatabase::class);
 
 beforeEach(function () {
     config()->set('lri.headset_desk.open', true);
-    config()->set('lri.headset_desk.check_in_open', true);
 });
 
 /**
@@ -25,7 +25,7 @@ beforeEach(function () {
  */
 function gateTicket(OrderStatus $status = OrderStatus::Paid, array $attributes = []): Ticket
 {
-    $order = Order::factory()->paid()->create(['status' => $status]);
+    $order = Order::factory()->paid()->create(['status' => $status, 'ticket_type_id' => TicketType::factory()->checkInOpen()]);
 
     return Ticket::factory()->for($order)->create([
         'ticket_type_id' => $order->ticket_type_id,
@@ -154,10 +154,10 @@ test('a code no ticket has, such as a reissued ticket’s old one, is turned awa
         ->assertJson(['result' => 'not_found', 'valid' => false, 'heading' => 'Not a ticket', 'name' => null]);
 });
 
-test('until check-in opens, a good ticket shows as valid but isn’t marked as used', function () {
-    config()->set('lri.headset_desk.check_in_open', false);
+test('until check-in is switched on for the ticket’s type, a good ticket shows as valid but isn’t marked as used', function () {
     $staff = User::factory()->deskStaff()->create();
     $ticket = gateTicket();
+    $ticket->ticketType->update(['check_in_open' => false]);
 
     $this->actingAs($staff)->get('/check-in')->assertSeeText('Practice mode');
 
@@ -165,6 +165,21 @@ test('until check-in opens, a good ticket shows as valid but isn’t marked as u
     scanAtGate($ticket->code, $staff)->assertJson(['result' => 'valid_practice']);
 
     expect($ticket->fresh()->admitted_at)->toBeNull();
+});
+
+test('check-in follows each ticket’s own type, so opening one ticket type doesn’t let in tickets of another', function () {
+    $staff = User::factory()->deskStaff()->create();
+    $open = gateTicket();
+    $closed = gateTicket();
+    $closed->ticketType->update(['check_in_open' => false]);
+
+    $this->actingAs($staff)->get('/check-in')->assertDontSeeText('Practice mode');
+
+    scanAtGate($open->code, $staff)->assertJson(['result' => 'let_in']);
+    scanAtGate($closed->code, $staff)->assertJson(['result' => 'valid_practice']);
+
+    expect($open->fresh()->admitted_at)->not->toBeNull()
+        ->and($closed->fresh()->admitted_at)->toBeNull();
 });
 
 test('scans from anyone who can’t use the desk are refused, so the scanner can say they’re signed out', function (?User $person) {

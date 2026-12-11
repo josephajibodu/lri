@@ -109,19 +109,16 @@ return [
     | role has ticked. Set HEADSET_DESK_OPEN=true to give it back to every
     | role with "Headset desk" ticked.
     |
-    | It's also read-only until check-in opens: tickets can be looked up,
-    | but no headset can be handed out and no name changed there. Set
-    | HEADSET_DESK_CHECK_IN_OPEN=true on the day to let the desk work.
-    |
-    | The check-in scanner at /check-in follows both: the same people can
-    | open it, and until check-in opens it checks tickets without marking
-    | anyone as let in.
+    | Check-in itself is switched on per ticket type, on its page in the
+    | admin. Until then the desk is read-only for that type's tickets, and
+    | the check-in scanner at /check-in checks them without marking anyone
+    | as let in. The scanner follows this setting too: the same people can
+    | open it.
     |
     */
 
     'headset_desk' => [
         'open' => (bool) env('HEADSET_DESK_OPEN', false),
-        'check_in_open' => (bool) env('HEADSET_DESK_CHECK_IN_OPEN', false),
     ],
 
     /*

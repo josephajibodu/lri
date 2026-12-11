@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
     'sales_start_at',
     'sales_end_at',
     'is_active',
+    'check_in_open',
     'sort_order',
 ])]
 class TicketType extends Model
@@ -53,6 +54,7 @@ class TicketType extends Model
             'sales_start_at',
             'sales_end_at',
             'is_active',
+            'check_in_open',
             'sort_order',
         ];
     }
@@ -79,6 +81,7 @@ class TicketType extends Model
             'sales_start_at' => 'datetime',
             'sales_end_at' => 'datetime',
             'is_active' => 'boolean',
+            'check_in_open' => 'boolean',
             'sort_order' => 'integer',
         ];
     }
@@ -109,6 +112,15 @@ class TicketType extends Model
         $query->where('is_active', true)
             ->where(fn (Builder $query) => $query->whereNull('sales_start_at')->orWhere('sales_start_at', '<=', now()))
             ->where(fn (Builder $query) => $query->whereNull('sales_end_at')->orWhere('sales_end_at', '>', now()));
+    }
+
+    /**
+     * Whether check-in has been switched on for any ticket type, so the desk and the scanner know whether to say
+     * they're only for looking tickets up.
+     */
+    public static function isCheckInOpenForAny(): bool
+    {
+        return static::query()->where('check_in_open', true)->exists();
     }
 
     /**

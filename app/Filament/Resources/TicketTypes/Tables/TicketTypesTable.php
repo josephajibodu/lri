@@ -28,6 +28,7 @@ class TicketTypesTable
                     ->state(fn (TicketType $ticketType): string => $ticketType->ticketsLeft() === null ? 'No limit' : number_format($ticketType->ticketsLeft()))
                     ->alignEnd(),
                 ToggleColumn::make('is_active')->label('On sale'),
+                ToggleColumn::make('check_in_open')->label('Check-in open'),
                 TextColumn::make('sales_end_at')->label('Sales close')->dateTime('j M, g:i A', 'Africa/Lagos')->placeholder('–'),
             ])
             ->recordActions([
