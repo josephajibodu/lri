@@ -41,7 +41,7 @@ final class TicketTypeSales
         $coupons = [];
 
         $orders->each(function (Order $order) use (&$prices, &$coupons): void {
-            $discountedTickets = self::discountedTicketsIn($order);
+            $discountedTickets = $order->discountedTicketCount();
             $fullPriceTickets = $order->quantity - $discountedTickets;
 
             if ($fullPriceTickets > 0) {
@@ -50,9 +50,8 @@ final class TicketTypeSales
 
             if ($discountedTickets > 0) {
                 $paidForDiscounted = $order->unit_price * $discountedTickets - $order->discount_amount;
-                $pricePerTicket = (int) round($paidForDiscounted / $discountedTickets / 100) * 100;
 
-                self::addToPrice($prices, $pricePerTicket, $discountedTickets, $paidForDiscounted, $order, $order->coupon?->code);
+                self::addToPrice($prices, $order->discountedTicketPrice()->amount, $discountedTickets, $paidForDiscounted, $order, $order->coupon?->code);
             }
 
             if ($order->coupon_id !== null) {
@@ -80,7 +79,7 @@ final class TicketTypeSales
             'revenue' => Money::of((int) $orders->sum('amount'), $currency),
             'full_price_value' => Money::of((int) $orders->sum(fn (Order $order): int => $order->unit_price * $order->quantity), $currency),
             'discounts' => Money::of((int) $orders->sum('discount_amount'), $currency),
-            'discounted_tickets' => (int) $orders->sum(fn (Order $order): int => self::discountedTicketsIn($order)),
+            'discounted_tickets' => (int) $orders->sum(fn (Order $order): int => $order->discountedTicketCount()),
             'prices' => array_values(array_map(fn (array $row): array => [
                 'price' => Money::of($row['price'], $currency),
                 'tickets' => $row['tickets'],
@@ -98,18 +97,6 @@ final class TicketTypeSales
                 ->values()
                 ->all(),
         ];
-    }
-
-    /**
-     * How many of an order's tickets its coupon took money off. A coupon with a ticket limit covers only that many.
-     */
-    private static function discountedTicketsIn(Order $order): int
-    {
-        if ($order->discount_amount <= 0) {
-            return 0;
-        }
-
-        return min($order->quantity, $order->coupon?->max_tickets_per_order ?? $order->quantity);
     }
 
     /**

@@ -41,7 +41,7 @@ class CheckInController extends Controller
             ? $letTicketIn->handle($ticket, $request->user(), recordEntry: $ticket->isCheckInOpen())
             : TicketScanResult::NotFound;
 
-        $ticket?->refresh()->load('admittedBy');
+        $ticket?->refresh()->load('admittedBy', 'order.coupon');
 
         return response()->json([
             'result' => $result->value,
@@ -49,6 +49,7 @@ class CheckInController extends Controller
             'heading' => $result->heading(),
             'name' => $ticket?->holder_name,
             'code' => $ticket?->code,
+            'paid' => $this->paid($ticket),
             'detail' => $this->detail($result, $ticket),
             'counts' => $this->counts(),
         ]);
@@ -106,6 +107,26 @@ class CheckInController extends Controller
             'Service-Worker-Allowed' => route('check-in', absolute: false),
             'Cache-Control' => 'no-cache',
         ]);
+    }
+
+    /**
+     * What was paid for the ticket, such as "Paid ₦7,000 · coupon EARLYBIRD", so the gate can tell full-price tickets
+     * from discounted ones. Left out for tickets whose order isn't paid.
+     */
+    private function paid(?Ticket $ticket): ?string
+    {
+        if ($ticket?->order->status !== OrderStatus::Paid) {
+            return null;
+        }
+
+        $order = $ticket->order;
+        $price = $ticket->pricePaid();
+
+        if ($price->equals($order->unitPrice())) {
+            return "Paid {$price->format()} · full price";
+        }
+
+        return "Paid {$price->format()} · ".($order->coupon ? "coupon {$order->coupon->code}" : 'with a coupon');
     }
 
     /**

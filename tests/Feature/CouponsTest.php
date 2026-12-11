@@ -286,6 +286,7 @@ test('the journey records which coupon an order used', function () {
 });
 
 test('organisers can create a coupon with its limits, and amounts are stored in kobo', function () {
+    $this->travelTo('2026-11-20 12:00:00');
     $this->actingAs(User::factory()->superAdmin()->create());
 
     Livewire::test(ManageCoupons::class)
