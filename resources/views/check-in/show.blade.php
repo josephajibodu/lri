@@ -67,6 +67,7 @@
             <div class="ci-result-body">
                 <p class="ci-result-heading" data-result-heading></p>
                 <p class="ci-result-name" data-result-name></p>
+                <p class="ci-result-paid" data-result-paid></p>
                 <p class="ci-result-code" data-result-code></p>
                 <p class="ci-result-detail" data-result-detail></p>
             </div>

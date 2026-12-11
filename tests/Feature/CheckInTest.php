@@ -6,6 +6,7 @@ use App\Filament\Pages\Auth\Login;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\HeadsetDesk;
 use App\Filament\Resources\Orders\Pages\ListOrders;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\Ticket;
 use App\Models\TicketType;
@@ -95,6 +96,7 @@ test('a paid ticket gets one person in, and scanning it again is turned away wit
             'valid' => true,
             'heading' => 'Valid',
             'name' => 'Ada Bello',
+            'paid' => 'Paid ₦10,000 · full price',
             'code' => $ticket->code,
             'detail' => 'Let them in.',
             'counts' => ['let_in' => 1, 'tickets' => 1],
@@ -135,7 +137,7 @@ test('a ticket that isn’t paid for gets nobody in and isn’t marked as used',
 
     scanAtGate($ticket->code, User::factory()->deskStaff()->create())
         ->assertOk()
-        ->assertJson(['result' => $result, 'valid' => false, 'heading' => $heading]);
+        ->assertJson(['result' => $result, 'valid' => false, 'heading' => $heading, 'paid' => null]);
 
     expect($ticket->fresh()->admitted_at)->toBeNull();
 })->with([
@@ -145,6 +147,22 @@ test('a ticket that isn’t paid for gets nobody in and isn’t marked as used',
     'payment disputed' => [OrderStatus::Disputed, 'disputed', 'Payment disputed'],
     'test payment' => [OrderStatus::TestPayment, 'test_payment', 'Test ticket'],
 ]);
+
+test('a ticket bought with a coupon shows what was paid for it, and a coupon’s ticket limit leaves the order’s other tickets at full price', function () {
+    $coupon = Coupon::factory()->create(['code' => 'EARLYBIRD', 'discount_value' => 30, 'max_tickets_per_order' => 1]);
+    $order = Order::factory()->paid()->for($coupon)->create([
+        'ticket_type_id' => TicketType::factory()->checkInOpen(),
+        'quantity' => 3,
+        'unit_price' => 1_000_000,
+        'discount_amount' => 300_000,
+        'amount' => 2_700_000,
+    ]);
+    [$discounted, $fullPrice] = Ticket::factory()->for($order)->count(3)->create(['ticket_type_id' => $order->ticket_type_id]);
+    $staff = User::factory()->deskStaff()->create();
+
+    scanAtGate($discounted->code, $staff)->assertJson(['result' => 'let_in', 'paid' => 'Paid ₦7,000 · coupon EARLYBIRD']);
+    scanAtGate($fullPrice->code, $staff)->assertJson(['result' => 'let_in', 'paid' => 'Paid ₦10,000 · full price']);
+});
 
 test('a code no ticket has, such as a reissued ticket’s old one, is turned away', function () {
     $ticket = gateTicket(attributes: ['code' => '7K3Q-9PXM']);

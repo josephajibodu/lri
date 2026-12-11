@@ -2032,6 +2032,7 @@ body.ci::before { display: none; }
 .ci-result-body [hidden] { display: none; }
 .ci-result-heading { font: 900 clamp(3rem, 16vw, 5.5rem)/.95 var(--display); text-transform: uppercase; letter-spacing: -.02em; overflow-wrap: anywhere; }
 .ci-result-name { font: 700 clamp(1.5rem, 7vw, 2.2rem)/1.15 var(--sans); overflow-wrap: anywhere; }
+.ci-result-paid { font: 700 clamp(1.15rem, 5vw, 1.5rem)/1.2 var(--sans); }
 .ci-result-code { font: 500 1rem/1 var(--mono); letter-spacing: .1em; opacity: .8; }
 .ci-result-detail { max-width: 26rem; margin-inline: auto !important; font-size: 1.1rem; line-height: 1.45; }
 .ci-result-button {

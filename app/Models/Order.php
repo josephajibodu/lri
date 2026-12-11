@@ -289,6 +289,35 @@ class Order extends Model
     }
 
     /**
+     * How many of the order's tickets the coupon took money off. A coupon with a ticket limit covers only that many;
+     * the rest are full price.
+     */
+    public function discountedTicketCount(): int
+    {
+        if ($this->discount_amount <= 0) {
+            return 0;
+        }
+
+        return min($this->quantity, $this->coupon?->max_tickets_per_order ?? $this->quantity);
+    }
+
+    /**
+     * What each ticket the coupon covered cost, to the nearest naira. Null when the coupon covered none.
+     */
+    public function discountedTicketPrice(): ?Money
+    {
+        $discountedTickets = $this->discountedTicketCount();
+
+        if ($discountedTickets === 0) {
+            return null;
+        }
+
+        $paidForDiscounted = $this->unit_price * $discountedTickets - $this->discount_amount;
+
+        return Money::of((int) round($paidForDiscounted / $discountedTickets / 100) * 100, $this->currency);
+    }
+
+    /**
      * What the buyer owes for the whole order, after any coupon.
      */
     public function total(): Money

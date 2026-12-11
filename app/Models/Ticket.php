@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\OrderStatus;
 use App\Models\Concerns\RecordsAdminActivity;
+use App\Support\Money;
 use App\Support\ReadableCode;
 use Database\Factories\TicketFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -142,6 +143,27 @@ class Ticket extends Model
     public function admittedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'admitted_by');
+    }
+
+    /**
+     * What was paid for this ticket, as the gate needs to know it. An order's tickets can cost different amounts when
+     * its coupon only covered some of them; which ticket got the discount isn't recorded, so the first ones issued are
+     * counted as the discounted ones.
+     */
+    public function pricePaid(): Money
+    {
+        $discountedPrice = $this->order->discountedTicketPrice();
+
+        if ($discountedPrice === null) {
+            return $this->order->unitPrice();
+        }
+
+        $issuedBefore = static::query()
+            ->where('order_id', $this->order_id)
+            ->where('id', '<', $this->id)
+            ->count();
+
+        return $issuedBefore < $this->order->discountedTicketCount() ? $discountedPrice : $this->order->unitPrice();
     }
 
     /**

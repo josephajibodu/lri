@@ -77,6 +77,7 @@ function startScanner(page) {
     const result = document.querySelector('[data-result]');
     const resultHeading = result.querySelector('[data-result-heading]');
     const resultName = result.querySelector('[data-result-name]');
+    const resultPaid = result.querySelector('[data-result-paid]');
     const resultCode = result.querySelector('[data-result-code]');
     const resultDetail = result.querySelector('[data-result-detail]');
     const resultButton = result.querySelector('[data-result-button]');
@@ -296,12 +297,14 @@ function startScanner(page) {
 
     /* The verdict on screen */
 
-    function show(state, { heading, name = null, code = null, detail = '', button = 'Scan next', then = null, pauseOn = null }) {
+    function show(state, { heading, name = null, paid = null, code = null, detail = '', button = 'Scan next', then = null, pauseOn = null }) {
         showingResult = true;
         result.dataset.state = state;
         resultHeading.textContent = heading;
         resultName.textContent = name ?? '';
         resultName.hidden = !name;
+        resultPaid.textContent = paid ?? '';
+        resultPaid.hidden = !paid;
         resultCode.textContent = code ?? '';
         resultCode.hidden = !code;
         resultDetail.textContent = detail;
