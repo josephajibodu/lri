@@ -12,6 +12,7 @@
             <a href="{{ route('gallery') }}">Gallery</a>
             <a href="{{ route('founders') }}">Founders</a>
             <a href="{{ route('pace-setters') }}">Pace setters</a>
+            <a href="{{ route('disco-run') }}#tickets">Tickets</a>
         </nav>
         @isset($cta)
             {{ $cta }}
