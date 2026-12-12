@@ -1191,6 +1191,38 @@ import.meta.glob("../fonts/*.woff2");
     }
     initWhatsAppChat();
 
+    /* Phone menu: the button opens the section links under the header; a link, Escape or a wider screen closes it */
+    function initSiteMenu() {
+        var toggle = document.querySelector("[data-nav-toggle]");
+        if (!toggle) return;
+        var head = toggle.closest(".site-head");
+        var nav = document.getElementById(toggle.getAttribute("aria-controls"));
+        function setOpen(open) {
+            head.classList.toggle("is-menu-open", open);
+            toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            toggle.setAttribute("aria-label", open ? "Close menu" : "Menu");
+        }
+        toggle.addEventListener("click", function () {
+            setOpen(!head.classList.contains("is-menu-open"));
+        });
+        nav.addEventListener("click", function (event) {
+            if (event.target.closest("a")) setOpen(false);
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && head.classList.contains("is-menu-open")) {
+                setOpen(false);
+                toggle.focus();
+            }
+        });
+        document.addEventListener("click", function (event) {
+            if (head.classList.contains("is-menu-open") && !head.contains(event.target)) setOpen(false);
+        });
+        window.matchMedia("(min-width: 901px)").addEventListener("change", function (event) {
+            if (event.matches) setOpen(false);
+        });
+    }
+    initSiteMenu();
+
     /* Ask before an undo that can't be taken back */
     document.querySelectorAll("form[data-confirm]").forEach(function (form) {
         form.addEventListener("submit", function (event) {
