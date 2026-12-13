@@ -5,14 +5,15 @@
             <span class="brand-name">Let’s Run Ibadan</span>
         </a>
         <nav class="site-nav" id="site-nav" aria-label="Sections">
+            <a href="{{ route('disco-run') }}#tickets">Silent Disco Ticket</a>
             <a href="{{ route('home') }}#tribes">Tribes</a>
             <a href="{{ route('home') }}#routes">Routes</a>
             <a href="{{ route('home') }}#events">Events</a>
             <a href="{{ route('home') }}#faq">FAQ</a>
             <a href="{{ route('gallery') }}">Gallery</a>
             <a href="{{ route('founders') }}">Founders</a>
-            <a href="{{ route('pace-setters') }}">Pace setters</a>
-            <a href="{{ route('disco-run') }}#tickets">Tickets</a>
+            {{-- Pace setters is hidden from the nav for now; the page itself is still live --}}
+            {{-- <a href="{{ route('pace-setters') }}">Pace setters</a> --}}
         </nav>
         @isset($cta)
             {{ $cta }}
