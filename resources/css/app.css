@@ -359,10 +359,61 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
     .site-nav a { padding: .5em .55em; font-size: .88rem; }
     .brand-name { display: none; }
 }
+/* The menu button only shows on phones and tablets, where the links move into a panel under the header */
+.nav-toggle { display: none; }
 @media (max-width: 900px) {
-    .site-nav { display: none; }
+    .head-row { gap: 12px; }
     .head-row .btn { margin-left: auto; }
+    .site-nav {
+        display: none;
+        position: absolute;
+        top: 100%;
+        left: 0;
+        right: 0;
+        flex-direction: column;
+        gap: 2px;
+        margin: 0;
+        padding: 10px max(16px, env(safe-area-inset-left, 0px)) 16px;
+        max-height: calc(100svh - 80px);
+        overflow-y: auto;
+        background: var(--paper);
+        border-bottom: 1px solid var(--line);
+        box-shadow: 0 18px 30px -18px rgba(28, 25, 23, .35);
+    }
+    .site-head.is-menu-open .site-nav { display: flex; }
+    .site-nav a { padding: .8em 1em; border-radius: 14px; font-size: 1rem; color: var(--ink); }
+    .nav-toggle {
+        display: inline-grid;
+        place-items: center;
+        flex: none;
+        width: 42px;
+        height: 42px;
+        padding: 0;
+        border: 2px solid var(--ink);
+        border-radius: 999px;
+        background: var(--card);
+        color: var(--ink);
+        cursor: pointer;
+    }
+    .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after {
+        display: block;
+        width: 16px;
+        height: 2px;
+        border-radius: 2px;
+        background: currentColor;
+        transition: transform .2s ease, background-color .2s ease;
+    }
+    .nav-toggle-bars { position: relative; }
+    .nav-toggle-bars::before, .nav-toggle-bars::after { content: ""; position: absolute; left: 0; }
+    .nav-toggle-bars::before { top: -5px; }
+    .nav-toggle-bars::after { top: 5px; }
+    .site-head.is-menu-open .nav-toggle-bars { background: transparent; }
+    .site-head.is-menu-open .nav-toggle-bars::before { transform: translateY(5px) rotate(45deg); }
+    .site-head.is-menu-open .nav-toggle-bars::after { transform: translateY(-5px) rotate(-45deg); }
 }
+/* On the narrowest phones the logo alone leaves room for the button and the menu */
+@media (max-width: 400px) { .brand-name { display: none; } }
+@media (prefers-reduced-motion: reduce) { .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after { transition: none; } }
 
 /*
  * Hero: the words in one calm centred column, and the Saturday crowd running at sunrise in its own space below them.
@@ -1418,7 +1469,6 @@ textarea.input { resize: vertical; min-height: 3.2em; }
 
 /* The site header offers a ticket in the event's colour while tickets are on sale */
 .site-head-event { --night: #0B0A10; --ch: var(--tone, var(--yellow)); }
-@media (max-width: 400px) { .site-head-event:has(.dr-btn) .brand-name { display: none; } }
 
 /* Hero: a white wall lit like a dance floor, with stage beams, drifting mirror-ball flecks, a spotlight that follows the pointer, and type that moves to the beat */
 .dr-hero { position: relative; isolation: isolate; overflow: hidden; min-height: min(100svh, 920px); display: grid; align-items: center; padding-block: clamp(32px, 7vh, 96px); }

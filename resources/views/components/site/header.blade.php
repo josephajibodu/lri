@@ -4,7 +4,7 @@
             <x-logo-mark class="brand-logo" />
             <span class="brand-name">Let’s Run Ibadan</span>
         </a>
-        <nav class="site-nav" aria-label="Sections">
+        <nav class="site-nav" id="site-nav" aria-label="Sections">
             <a href="{{ route('home') }}#tribes">Tribes</a>
             <a href="{{ route('home') }}#routes">Routes</a>
             <a href="{{ route('home') }}#events">Events</a>
@@ -19,5 +19,8 @@
         @else
             <a class="btn btn-yellow btn-sm" href="{{ route('home') }}#join">Join LRI</a>
         @endisset
+        <button class="nav-toggle" type="button" aria-controls="site-nav" aria-expanded="false" aria-label="Menu" data-nav-toggle>
+            <span class="nav-toggle-bars" aria-hidden="true"></span>
+        </button>
     </div>
 </header>
