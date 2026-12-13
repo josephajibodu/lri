@@ -5,6 +5,7 @@ use App\Enums\OrderStatus;
 use App\Filament\Pages\EventEmails;
 use App\Mail\SilentDiscoInfoMail;
 use App\Mail\SilentDiscoShareTicketsMail;
+use App\Mail\SilentDiscoThankYouMail;
 use App\Mail\SilentDiscoTicketsMail;
 use App\Models\BroadcastSend;
 use App\Models\Order;
@@ -247,4 +248,22 @@ test('the share-your-tickets email is in the mail previews', function () {
         ->assertOk()
         ->assertSeeText('Have your friends got their tickets, Ada?')
         ->assertSeeText('H4TW-2NRC');
+});
+
+test('the thank-you reaches every ticket holder once and thanks them by name with the Instagram post', function () {
+    orderWithTickets('ada@example.com', [['Ada Bello', 'ada@example.com'], null]);
+    orderWithTickets('refunded@example.com', [['Refunded Person', 'refunded@example.com']], OrderStatus::Refunded);
+
+    eventEmailsPage()->callTableAction('send', 'silent-disco-thank-you')->assertNotified('On its way to 1 person');
+
+    Mail::assertQueued(SilentDiscoThankYouMail::class, 1);
+    Mail::assertQueued(SilentDiscoThankYouMail::class, fn (SilentDiscoThankYouMail $mail): bool => $mail->hasTo('ada@example.com'));
+
+    $order = Order::query()->where('buyer_email', 'ada@example.com')->first();
+
+    expect((new SilentDiscoThankYouMail('Ada Bello', $order->tickets))->render())
+        ->toContain('Ibadan, we did it, Ada!')
+        ->toContain(SilentDiscoThankYouMail::ThankYouPostUrl)
+        ->toContain('images/disco-run/thank-you-hero.jpg')
+        ->not->toContain('Your headset, your call');
 });

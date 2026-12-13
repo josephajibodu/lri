@@ -2,6 +2,7 @@
 
 use App\Mail\Broadcasts\SilentDiscoInfo;
 use App\Mail\Broadcasts\SilentDiscoShareTickets;
+use App\Mail\Broadcasts\SilentDiscoThankYou;
 use App\Mail\Broadcasts\SilentDiscoTickets;
 
 return [
@@ -166,6 +167,7 @@ return [
         SilentDiscoInfo::class,
         SilentDiscoTickets::class,
         SilentDiscoShareTickets::class,
+        SilentDiscoThankYou::class,
     ],
 
     /*
