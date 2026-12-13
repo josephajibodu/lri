@@ -365,7 +365,7 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
     .head-row { gap: 12px; }
     .head-row .btn { margin-left: auto; }
     .site-nav {
-        display: none;
+        display: flex;
         position: absolute;
         top: 100%;
         left: 0;
@@ -379,9 +379,38 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
         background: var(--paper);
         border-bottom: 1px solid var(--line);
         box-shadow: 0 18px 30px -18px rgba(28, 25, 23, .35);
+        /* Closed, the panel is rolled up under the header: it unrolls downward, and hides once it has rolled back up */
+        visibility: hidden;
+        clip-path: inset(0 0 100% 0);
+        transition: clip-path .28s cubic-bezier(.4, 0, .2, 1), visibility 0s linear .28s;
     }
-    .site-head.is-menu-open .site-nav { display: flex; }
-    .site-nav a { padding: .8em 1em; border-radius: 14px; font-size: 1rem; color: var(--ink); }
+    .site-head.is-menu-open .site-nav {
+        visibility: visible;
+        clip-path: inset(0 0 -40px 0);
+        transition: clip-path .32s cubic-bezier(.2, .8, .2, 1), visibility 0s;
+    }
+    .site-nav a {
+        padding: .8em 1em;
+        border-radius: 14px;
+        font-size: 1rem;
+        color: var(--ink);
+        opacity: 0;
+        transform: translateY(-6px);
+        transition: opacity .15s ease, transform .15s ease;
+    }
+    /* The links drop in one after another as the panel opens */
+    .site-head.is-menu-open .site-nav a {
+        opacity: 1;
+        transform: none;
+        transition: opacity .25s ease calc(.06s + var(--i, 0) * .03s), transform .25s ease calc(.06s + var(--i, 0) * .03s);
+    }
+    .site-nav a:nth-child(2) { --i: 1; }
+    .site-nav a:nth-child(3) { --i: 2; }
+    .site-nav a:nth-child(4) { --i: 3; }
+    .site-nav a:nth-child(5) { --i: 4; }
+    .site-nav a:nth-child(6) { --i: 5; }
+    .site-nav a:nth-child(7) { --i: 6; }
+    .site-nav a:nth-child(n+8) { --i: 7; }
     .nav-toggle {
         display: inline-grid;
         place-items: center;
@@ -413,7 +442,10 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
 }
 /* On the narrowest phones the logo alone leaves room for the button and the menu */
 @media (max-width: 400px) { .brand-name { display: none; } }
-@media (prefers-reduced-motion: reduce) { .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after { transition: none; } }
+@media (prefers-reduced-motion: reduce) {
+    .nav-toggle-bars, .nav-toggle-bars::before, .nav-toggle-bars::after,
+    .site-nav, .site-head.is-menu-open .site-nav, .site-nav a, .site-head.is-menu-open .site-nav a { transition: none; }
+}
 
 /*
  * Hero: the words in one calm centred column, and the Saturday crowd running at sunrise in its own space below them.
