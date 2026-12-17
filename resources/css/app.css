@@ -1005,6 +1005,40 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
 .foot-links { display: flex; flex-wrap: wrap; gap: 8px 22px; font-weight: 500; }
 @media (max-width: 640px) { .foot-word { white-space: normal; font-size: 15vw; } }
 
+/*
+ * Christmas, until the end of Christmas Day (config/lri.php): a Santa hat on the logo's I, small lights hanging from
+ * the header's bottom edge and a greeting in the footer. Kept small and slow so nothing competes with the page.
+ * --hat-x, --hat-y and --hat-w place the hat on each logo, as shares of the logo's box.
+ */
+.brand-mark, .foot-mark { position: relative; display: block; flex: none; }
+.brand-mark { --hat-x: 75.2%; --hat-y: 6.2%; --hat-w: 32.5%; }
+.foot-mark { --hat-x: 68%; --hat-y: 4.9%; --hat-w: 23.8%; }
+.xmas-hat { position: absolute; left: var(--hat-x); top: var(--hat-y); width: var(--hat-w); height: auto; rotate: 8deg; transform-origin: 45% 90%; pointer-events: none; }
+.xmas-lights { position: absolute; inset: 100% 0 auto; display: flex; justify-content: space-around; margin-top: -1px; pointer-events: none; }
+.xmas-lights i {
+    position: relative;
+    width: 5px;
+    height: 7px;
+    margin-top: 2px;
+    border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+    background: var(--bulb);
+    box-shadow: 0 0 5px color-mix(in srgb, var(--bulb) 70%, transparent);
+}
+.xmas-lights i::before { content: ""; position: absolute; left: 1px; top: -2px; width: 3px; height: 2px; border-radius: 1px; background: var(--ink); }
+.xmas-lights i:nth-child(4n+1) { --bulb: #D7263D; }
+.xmas-lights i:nth-child(4n+2) { --bulb: var(--green); }
+.xmas-lights i:nth-child(4n+3) { --bulb: var(--yellow); }
+.xmas-lights i:nth-child(4n) { --bulb: var(--sky); }
+.foot-xmas { margin: 0; font: italic 700 .9rem/1.3 var(--sans); color: var(--gold-ink); }
+@media (max-width: 640px) { .xmas-lights i:nth-child(n+15) { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+    .xmas-lights i { animation: xmas-twinkle 2.6s ease-in-out infinite alternate; }
+    .xmas-lights i:nth-child(odd) { animation-delay: -1.3s; }
+    .xmas-lights i:nth-child(3n) { animation-duration: 3.4s; }
+}
+@keyframes xmas-twinkle { to { opacity: .4; box-shadow: none; } }
+@media print { .xmas-lights { display: none; } }
+
 /* Founders: a fanned stack of bib photos, the start list, pinned profiles and the club's race splits */
 .fd-tone-yellow { --tone: var(--yellow); }
 .fd-tone-green { --tone: var(--green); }

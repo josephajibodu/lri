@@ -153,6 +153,25 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Christmas
+    |--------------------------------------------------------------------------
+    |
+    | A few small Christmas touches on the public site: a Santa hat on the
+    | logo, a string of lights under the header and a greeting in the
+    | footer. They show from starts_at and come down by themselves at
+    | ends_at, read in the given timezone, with nothing to switch off by
+    | hand. A page left open takes them down at ends_at too.
+    |
+    */
+
+    'christmas' => [
+        'starts_at' => '2026-12-01 00:00',
+        'ends_at' => '2026-12-25 23:59',
+        'timezone' => 'Africa/Lagos',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Event Emails
     |--------------------------------------------------------------------------
     |

@@ -2,8 +2,18 @@
     <div class="wrap">
         <p class="foot-word" id="foot-word" aria-label="Let’s Run Ibadan">Let’s run Ibadan</p>
         <div class="foot-row">
-            <x-logo class="foot-logo" />
+            @if (\App\Support\ChristmasSeason::isOn())
+                <span class="foot-mark">
+                    <x-logo class="foot-logo" />
+                    <x-christmas-hat />
+                </span>
+            @else
+                <x-logo class="foot-logo" />
+            @endif
             <p class="foot-tag">Everyone · Every pace · One community</p>
+            @if (\App\Support\ChristmasSeason::isOn())
+                <p class="foot-xmas" data-christmas="{{ \App\Support\ChristmasSeason::secondsLeft() }}">Merry Christmas from all of us at LRI</p>
+            @endif
             <div class="foot-links">
                 <a href="{{ config('lri.links.instagram') }}" target="_blank" rel="noopener">Instagram</a>
                 <a href="{{ config('lri.links.tiktok') }}" target="_blank" rel="noopener">TikTok</a>

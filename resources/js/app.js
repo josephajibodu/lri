@@ -1057,6 +1057,32 @@ import.meta.glob("../fonts/*.woff2");
         saleTimer = setInterval(saleTick, 1000);
     }
 
+    /*
+     * Christmas touches: each carries the seconds left until the season ends, and a page left open past then takes
+     * them down too. Like the sale countdown it counts from when the page loaded, so a phone clock set wrong can't
+     * keep them up. It checks again whenever the page comes back into view, since a sleeping phone pauses timers,
+     * and a timer can wait at most about 24 days, so a longer wait is set again when the first one runs out.
+     */
+    var christmasTouches = document.querySelectorAll("[data-christmas]");
+    if (christmasTouches.length) {
+        var christmasEndsAt = Date.now() + Number(christmasTouches[0].dataset.christmas) * 1000;
+        var christmasTimer;
+        var takeDownChristmas = function () {
+            var left = christmasEndsAt - Date.now();
+            clearTimeout(christmasTimer);
+            if (left > 0) {
+                christmasTimer = setTimeout(takeDownChristmas, Math.min(left, 2147483647));
+                return;
+            }
+            christmasTouches.forEach(function (touch) { touch.remove(); });
+            document.removeEventListener("visibilitychange", takeDownChristmas);
+            window.removeEventListener("pageshow", takeDownChristmas);
+        };
+        takeDownChristmas();
+        document.addEventListener("visibilitychange", takeDownChristmas);
+        window.addEventListener("pageshow", takeDownChristmas);
+    }
+
     /* Order page: while a payment is being confirmed, check every few seconds and reload when it settles */
     var poll = document.querySelector("[data-order-poll]");
     if (poll) {
