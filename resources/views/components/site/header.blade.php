@@ -1,7 +1,14 @@
 <header {{ $attributes->class('site-head') }}>
     <div class="wrap head-row">
         <a class="brand" href="{{ route('home') }}#top" aria-label="Let’s Run Ibadan, back to top">
-            <x-logo-mark class="brand-logo" />
+            @if (\App\Support\ChristmasSeason::isOn())
+                <span class="brand-mark">
+                    <x-logo-mark class="brand-logo" />
+                    <x-christmas-hat />
+                </span>
+            @else
+                <x-logo-mark class="brand-logo" />
+            @endif
             <span class="brand-name">Let’s Run Ibadan</span>
         </a>
         <nav class="site-nav" id="site-nav" aria-label="Sections">
@@ -24,4 +31,7 @@
             <span class="nav-toggle-bars" aria-hidden="true"></span>
         </button>
     </div>
+    @if (\App\Support\ChristmasSeason::isOn())
+        <x-christmas-lights />
+    @endif
 </header>

@@ -25,3 +25,28 @@ test('the seconds left count down to 11:59 PM on Christmas Day', function () {
 
     expect(ChristmasSeason::secondsLeft())->toBe(3540);
 });
+
+test('the site wears a Santa hat on both logos, lights under the header and a greeting in the footer over Christmas', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-17 09:00', 'Africa/Lagos'));
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSeeInOrder([
+            '<span class="brand-mark">', 'class="brand-logo"', 'class="xmas-hat"',
+            'class="xmas-lights"',
+            '<span class="foot-mark">', 'class="foot-logo"', 'class="xmas-hat"',
+            'Merry Christmas from all of us at LRI',
+        ], false);
+});
+
+test('the site is back to its usual logo, header and footer once Christmas is over', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-25 23:59', 'Africa/Lagos'));
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('class="brand-logo"', false)
+        ->assertSee('class="foot-logo"', false)
+        ->assertDontSee('xmas-', false)
+        ->assertDontSee('class="brand-mark"', false)
+        ->assertDontSeeText('Merry Christmas');
+});
