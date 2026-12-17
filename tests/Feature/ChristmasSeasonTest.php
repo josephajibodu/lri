@@ -50,3 +50,11 @@ test('the site is back to its usual logo, header and footer once Christmas is ov
         ->assertDontSee('class="brand-mark"', false)
         ->assertDontSeeText('Merry Christmas');
 });
+
+test('every Christmas touch tells the page how long it has left, so a page left open takes them all down', function () {
+    $this->travelTo(CarbonImmutable::parse('2026-12-25 23:00', 'Africa/Lagos'));
+
+    $response = $this->get(route('home'))->assertOk();
+
+    expect(substr_count($response->getContent(), 'data-christmas="3540"'))->toBe(4);
+});

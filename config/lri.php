@@ -160,7 +160,7 @@ return [
     | logo, a string of lights under the header and a greeting in the
     | footer. They show from starts_at and come down by themselves at
     | ends_at, read in the given timezone, with nothing to switch off by
-    | hand.
+    | hand. A page left open takes them down at ends_at too.
     |
     */
 

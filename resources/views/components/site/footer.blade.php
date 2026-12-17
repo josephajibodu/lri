@@ -12,7 +12,7 @@
             @endif
             <p class="foot-tag">Everyone · Every pace · One community</p>
             @if (\App\Support\ChristmasSeason::isOn())
-                <p class="foot-xmas">Merry Christmas from all of us at LRI</p>
+                <p class="foot-xmas" data-christmas="{{ \App\Support\ChristmasSeason::secondsLeft() }}">Merry Christmas from all of us at LRI</p>
             @endif
             <div class="foot-links">
                 <a href="{{ config('lri.links.instagram') }}" target="_blank" rel="noopener">Instagram</a>
