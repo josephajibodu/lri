@@ -1017,14 +1017,25 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
 .xmas-lights { position: absolute; inset: 100% 0 auto; display: flex; justify-content: space-around; margin-top: -1px; pointer-events: none; }
 .xmas-lights i {
     position: relative;
-    width: 5px;
-    height: 7px;
+    width: 6px;
+    height: 9px;
     margin-top: 2px;
     border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
-    background: var(--bulb);
-    box-shadow: 0 0 5px color-mix(in srgb, var(--bulb) 70%, transparent);
+    background: color-mix(in srgb, var(--bulb) 88%, var(--ink));
 }
-.xmas-lights i::before { content: ""; position: absolute; left: 1px; top: -2px; width: 3px; height: 2px; border-radius: 1px; background: var(--ink); }
+.xmas-lights i::before { content: ""; position: absolute; left: 1px; top: -2px; width: 4px; height: 3px; border-radius: 1px; background: var(--ink); }
+/* The light itself, over the unlit glass: a white-hot middle and a halo that falls on the page. Only its opacity moves */
+.xmas-lights i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(ellipse at 50% 58%, #FFF 12%, color-mix(in srgb, var(--bulb) 45%, #FFF) 42%, var(--bulb) 88%);
+    box-shadow:
+        0 0 3px 1px color-mix(in srgb, var(--bulb) 85%, transparent),
+        0 1px 10px 3px color-mix(in srgb, var(--bulb) 55%, transparent),
+        0 4px 24px 8px color-mix(in srgb, var(--bulb) 32%, transparent);
+}
 .xmas-lights i:nth-child(4n+1) { --bulb: #D7263D; }
 .xmas-lights i:nth-child(4n+2) { --bulb: var(--green); }
 .xmas-lights i:nth-child(4n+3) { --bulb: var(--yellow); }
@@ -1032,11 +1043,12 @@ h2 em { font-style: italic; font-weight: 500; color: var(--ink); background: var
 .foot-xmas { margin: 0; font: italic 700 .9rem/1.3 var(--sans); color: var(--gold-ink); }
 @media (max-width: 640px) { .xmas-lights i:nth-child(n+15) { display: none; } }
 @media (prefers-reduced-motion: no-preference) {
-    .xmas-lights i { animation: xmas-twinkle 2.6s ease-in-out infinite alternate; }
-    .xmas-lights i:nth-child(odd) { animation-delay: -1.3s; }
-    .xmas-lights i:nth-child(3n) { animation-duration: 3.4s; }
+    .xmas-lights i::after { animation: xmas-glow 2.6s ease-in-out infinite alternate; }
+    .xmas-lights i:nth-child(3n)::after { animation-duration: 3.4s; animation-delay: -1.9s; }
+    .xmas-lights i:nth-child(5n+2)::after { animation-duration: 2.1s; animation-delay: -1.2s; }
+    .xmas-lights i:nth-child(7n+4)::after { animation-duration: 4.2s; animation-delay: -3.1s; }
 }
-@keyframes xmas-twinkle { to { opacity: .4; box-shadow: none; } }
+@keyframes xmas-glow { to { opacity: .4; } }
 @media print { .xmas-lights { display: none; } }
 
 /* Founders: a fanned stack of bib photos, the start list, pinned profiles and the club's race splits */
